@@ -251,7 +251,9 @@ test("an endless match: picked as ∞, its sheet only what's been dealt", async 
     played,
   );
   await end();
-  await expect(page.locator(".bk-won")).toHaveText(/^Bot (wins!|kazandı!)$/);
+  await expect(page.locator(".bk-won")).toHaveText(
+    /^🤖 \p{L}+ (wins!|kazandı!)$/u,
+  );
   expect((await game(page)).winners).toEqual([1]);
   await expect(page.getByRole("button", { name: NEXT })).toBeVisible();
 });

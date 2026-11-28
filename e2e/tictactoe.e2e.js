@@ -481,7 +481,10 @@ test("a bot answers each mark, played on when its page goes, its seat anyone's",
 }, info) => {
   const at = room("ttt");
   const page = await againstBot(browser, info, at, "tictactoe");
-  await expect(page.locator(".tb-plate .name").first()).toHaveText("Bot");
+  // a bot's name, its letter not Ayşe's (botName.js)
+  await expect(page.locator(".tb-plate .name").first()).toHaveText(
+    /^🤖 (?!A)\p{L}+$/u,
+  );
   const marks = async (p = page) =>
     (await game(p))?.cells.filter((c) => c !== null).length;
   await expect.poll(async () => (await game(page))?.turn, NET).toBe(0);
@@ -510,8 +513,15 @@ test("two bots play each other for whoever's watching", async ({
   await page.evaluate(() => sessionStorage.setItem("botPace", "50"));
   await page.getByRole("button", { name: BOT }).first().click();
   await page.getByRole("button", { name: BOT }).click();
-  // each a bot, with the Sit that takes it over
-  await expect(page.locator(".tb-plate .name")).toHaveText(["Bot", "Bot"]);
+  // each a bot, with the Sit that takes it over, their letters neither
+  // Can's nor each other's
+  const BOT_NAME = /^🤖 (?!C)\p{L}+$/u;
+  await expect(page.locator(".tb-plate .name")).toHaveText([
+    BOT_NAME,
+    BOT_NAME,
+  ]);
+  const [one, two] = await page.locator(".tb-plate .name").allTextContents();
+  expect([...one][2]).not.toBe([...two][2]);
   await expect(
     page.locator(".tb-plate").getByRole("button", { name: SIT }),
   ).toHaveCount(2);

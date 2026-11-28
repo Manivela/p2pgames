@@ -895,8 +895,16 @@ export function OkeyProvider({ children }) {
   // a bot in an empty seat, or in place of one who's gone, played by this
   // page (bot.js)
   const seatBot = useCallback(
-    (player) => write(bots.seatBot(okeyState, player, localID)),
-    [okeyState, localID, write],
+    (player) =>
+      write(
+        bots.seatBot(
+          okeyState,
+          player,
+          localID,
+          [...states.values()].map((s) => s?.user?.name),
+        ),
+      ),
+    [okeyState, localID, states, write],
   );
   // the bots this page plays, out of turn: a claim on the discard up for
   // it or a catch of the tile just thrown, and tiles won into the inbox

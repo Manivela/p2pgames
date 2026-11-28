@@ -2,6 +2,7 @@ import { cloneDeep, maxBy, minBy, sortBy, sum } from "lodash";
 import * as okey from "./okey";
 import { colorOf, isOkey, rankOf } from "./melds";
 import { colorMap } from "./constants";
+import { botName } from "../botName";
 
 // A bot: a seat whose user is { bot: true }, played by the page whose
 // userKey it holds (OkeyContext), one move a step through the same rules as
@@ -30,12 +31,13 @@ const slips = (state, mistakes, ...key) =>
 
 // sits a bot in an empty seat (mid-round dealt in, as anyone), or in place
 // of one who's gone (away), whose player sits back down when they're back;
-// `runner` is the page playing it
-export function seatBot(state, player, runner) {
+// `runner` is the page playing it; named by a letter no one at the table or
+// in `room` (the names of the pages here) has (botName.js)
+export function seatBot(state, player, runner, room = []) {
   if (okey.seat(state, player)?.user) return;
   const bot = {
     id: `bot-${player}-${runner}`,
-    name: `🤖 Bot ${player}`,
+    name: botName([...state.players.map((p) => p.user?.name), ...room]),
     bot: true,
   };
   return okey.sit(state, player, bot, runner);

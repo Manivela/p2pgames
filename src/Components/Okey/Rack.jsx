@@ -29,6 +29,7 @@ import {
 } from "./okey";
 import { seatColors } from "./constants";
 import TeaGlass from "./TeaGlass";
+import { initial } from "../botName";
 
 const turnOf = (s, player) =>
   s.gameState === "play" && s.currentPlayer === player;
@@ -320,7 +321,7 @@ export function Seat({ player }) {
         })}
       >
         {turn && <Timer okeyState={okeyState} />}
-        {takeOver ? t("Sit") : name && [...name][0].toLocaleUpperCase()}
+        {takeOver ? t("Sit") : initial(name)}
         <TilesLeft player={player} />
         {partnered && (
           <span
@@ -353,7 +354,7 @@ function Hands({ players }) {
         return (
           <div key={player} className="hand" data-hand={player}>
             <span className="avatar" style={{ "--c": seatColors[player] }}>
-              {name && [...name][0].toLocaleUpperCase()}
+              {initial(name)}
             </span>
             <b className="score">{score > 0 ? `+${score}` : score}</b>
             <div className="tiles">

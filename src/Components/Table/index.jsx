@@ -26,6 +26,7 @@ import { ScoreSheet } from "../ScoreSheet";
 import tok from "./assets/tok.mp3";
 import applause from "../Okey/assets/finish.mp3";
 import "./table.css";
+import { botName } from "../botName";
 
 // A table in the room, for a game played in turns (Backgammon, Go,
 // TicTacToe for two, Batak for four): its own Yjs map, `name`, with a
@@ -165,10 +166,14 @@ export function useTable(
   // through the same rules, played by the page that seated it (`runner`),
   // or while that one's gone, the room's first page; anyone not seated can
   // take its seat. sessionStorage botPace: ms before each move.
+  // named by a letter no one in the room has (botName.js)
   const addBot = (i) =>
     map.set(`seat-${i}`, {
       id: `bot-${i}`,
-      name: "Bot",
+      name: botName([
+        ...seats.map((u) => u?.name),
+        ...[...states.values()].map((s) => s?.user?.name),
+      ]),
       bot: true,
       runner: localID,
     });
@@ -306,7 +311,7 @@ export function useTable(
   }, [map, name]);
 
   // one name on both seats says nothing: the sides, then
-  const named = (s) => (!both && !bots && seats[s]?.name) || t(sides[s]);
+  const named = (s) => (!both && seats[s]?.name) || t(sides[s]);
   return {
     map,
     sides,
@@ -603,10 +608,9 @@ export function Table({
         {sheet && (
           <div className="tb-scores">
             <ScoreSheet
-              // a bot by its seat: "Bot" four times says nothing
               columns={seats.map((u, i) => ({
                 key: i,
-                head: u?.bot ? t(table.sides[i]) : table.names[i],
+                head: table.names[i],
               }))}
               rows={sheet.rows}
               totals={score}
