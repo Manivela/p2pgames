@@ -130,16 +130,27 @@ test("bidding: one over the highest, at least 5; the last in takes it", () => {
   assert.equal(s.turn, 3, "the bidder leads");
 });
 
-test("all pass: the dealer has to bid, 4 or more", () => {
-  let s = newGame(null, IDS);
+test("all pass: the first to speak has to bid, 4 or more", () => {
+  let s = newGame(null, IDS); // dealer 0, seat 1 first
   for (const seat of [1, 2, 3]) s = bid(s, seat, 0);
   assert.equal(s.turn, 0);
+  assert.deepEqual(bidsOpen(s), [0, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  s = bid(s, 0, 0);
+  assert.equal(s.phase, "bid");
+  assert.equal(s.turn, 1);
   assert.deepEqual(bidsOpen(s), [4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
-  assert.isUndefined(bid(s, 0, 0));
-  assert.isUndefined(bid(s, 0, 3));
-  s = bid(s, 0, 4);
-  assert.equal(s.bidder, 0);
+  assert.deepEqual(undo(s, 0).bids, [null, 0, 0, 0], "the last pass back");
+  assert.isUndefined(bid(s, 1, 0));
+  assert.isUndefined(bid(s, 1, 3));
+  s = bid(s, 1, 4);
+  assert.equal(s.phase, "trump");
+  assert.equal(s.bidder, 1);
   assert.equal(s.contract, 4);
+  // the next deal: the seat after its dealer
+  let d = newGame(s, IDS);
+  assert.equal(d.dealer, 1);
+  for (const seat of [2, 3, 0, 1]) d = bid(d, seat, 0);
+  assert.equal(d.turn, 2);
 });
 
 test("a bid taken back by its maker, till the next one speaks or trumps are named", () => {
@@ -159,15 +170,16 @@ test("a bid taken back by its maker, till the next one speaks or trumps are name
   assert.isNull(end.bidder);
   assert.equal(end.turn, 0);
   assert.isTrue(end.ending);
-  // the dealer's forced bid, till trumps are named
+  // the forced bid, till trumps are named
   let forced = newGame(null, IDS);
-  for (const seat of [1, 2, 3, 0]) forced = bid(forced, seat, seat ? 0 : 7);
-  assert.equal(forced.bidder, 0);
+  for (const seat of [1, 2, 3, 0]) forced = bid(forced, seat, 0);
+  forced = bid(forced, 1, 7);
+  assert.equal(forced.bidder, 1);
   assert.deepEqual(
-    bidsOpen(undo(forced, 0)),
+    bidsOpen(undo(forced, 1)),
     [4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
   );
-  assert.isUndefined(undo(trump(forced, 0, 2), 0));
+  assert.isUndefined(undo(trump(forced, 1, 2), 1));
 });
 
 test("follow suit, higher while you can", () => {

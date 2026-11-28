@@ -8,8 +8,8 @@ import { deal, suitOf, takes } from "../Cards/cards";
 //   at the seat after the dealer's, going round (`next`, counter-clockwise
 //   as the table seats them, Board.jsx). Each bids one more than the
 //   highest so far, at least MIN_BID, or passes, out for good; the last
-//   one in takes it. All pass: the last to speak, the dealer, has to bid,
-//   at least FORCED_BID.
+//   one in takes it. All four pass: it comes back round to the first to
+//   speak, who has to bid, at least FORCED_BID.
 // - The bidder names trumps and leads. Follow the suit led, higher than
 //   the highest of it on the table while you can (not once it's been
 //   trumped); with none of it, trump, higher than a trump on the table
@@ -128,12 +128,11 @@ function dealt(state, dealer) {
 const highest = (bids) => Math.max(0, ...bids);
 
 // what the seat to speak may bid: 0 to pass, or one over the highest so
-// far, at least MIN_BID, up to 13; the last one in with no bid made can't
-// pass, and bids from FORCED_BID
+// far, at least MIN_BID, up to 13; with all four passed, the first to
+// speak can't pass again, and bids from FORCED_BID
 export function bidsOpen(state) {
-  const top = highest(state.bids);
-  const forced = top === 0 && state.bids.filter((b) => b === 0).length === 3;
-  const from = forced ? FORCED_BID : Math.max(MIN_BID, top + 1);
+  const forced = state.bids.every((b) => b === 0);
+  const from = forced ? FORCED_BID : Math.max(MIN_BID, highest(state.bids) + 1);
   const up = Array.from({ length: Math.max(0, 14 - from) }, (_, i) => from + i);
   return forced ? up : [0, ...up];
 }
@@ -166,6 +165,10 @@ export function bid(state, seat, n) {
       back,
       last,
     };
+  }
+  // all four passed: back to the first to speak, who has to bid
+  if (!left.length) {
+    return { ...state, bids, turn: next(state.dealer), back, last };
   }
   let turn = next(seat);
   while (bids[turn] === 0) turn = next(turn);

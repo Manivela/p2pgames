@@ -141,8 +141,8 @@ const TR = [
       "Dört oyuncu, herkes kendi için; herkese 13 kart, en büyüğü as.",
     ],
     [
-      "Bid in turn the tricks you'll take, at least 5 and more than the last bid, or pass, out for the deal. The last one in names trumps and leads; if everyone passes, the dealer has to bid, 4 or more.",
-      "Sırayla alacağın el sayısını söyle: en az 5 ve son ihaleden fazla; ya da pas de, o elde ihaleden çıkarsın. Son kalan kozu seçer ve ilk kartı atar; herkes pas derse ihale en az 4'le dağıtana kalır.",
+      "Bid in turn the tricks you'll take, at least 5 and more than the last bid, or pass, out for the deal. The last one in names trumps and leads; if everyone passes, the first to bid has to, 4 or more.",
+      "Sırayla alacağın el sayısını söyle: en az 5 ve son ihaleden fazla; ya da pas de, o elde ihaleden çıkarsın. Son kalan kozu seçer ve ilk kartı atar; herkes pas derse ihale en az 4'le ilk söyleyene kalır.",
     ],
     [
       "Follow the suit led, higher than the highest of it on the table if you can. With none of it, trump, higher than a trump on the table if you can; with neither, play anything.",

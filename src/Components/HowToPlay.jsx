@@ -105,7 +105,7 @@ export const RULES = {
       title: "Batak",
       lines: [
         "Four players, each on their own, 13 cards each, the ace high.",
-        "Bid in turn the tricks you'll take, at least 5 and more than the last bid, or pass, out for the deal. The last one in names trumps and leads; if everyone passes, the dealer has to bid, 4 or more.",
+        "Bid in turn the tricks you'll take, at least 5 and more than the last bid, or pass, out for the deal. The last one in names trumps and leads; if everyone passes, the first to bid has to, 4 or more.",
         "Follow the suit led, higher than the highest of it on the table if you can. With none of it, trump, higher than a trump on the table if you can; with neither, play anything.",
         "No trump is led till one's been played. The highest trump takes the trick, or with none, the highest of the suit led; whoever takes it leads the next.",
         "Tap a card before your turn and it's played once your turn comes, if it may be; tap it again to keep it.",
