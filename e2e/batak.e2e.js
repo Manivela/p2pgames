@@ -116,10 +116,10 @@ test("a match with three bots: its length, every card legal, the sheet, the winn
   // a bot, deals the next deal by itself
   const one = await game(page);
   expect(one.rows[0].points).toEqual(one.score);
-  // a short clap for a bid made, none for one gone down
-  const clapped = () => page.evaluate(() => window.tableClaps ?? 0);
-  const made = (r) => (r.points[r.bidder] > 0 ? 1 : 0);
-  await expect.poll(clapped).toBe(made(one.rows[0]));
+  // the table clapping for a bid made, "awww" for one gone down
+  const heard = () => page.evaluate(() => window.tableRounds ?? []);
+  const said = [one.rows[0].points[one.rows[0].bidder] > 0 ? "clap" : "aww"];
+  await expect.poll(heard).toEqual(said);
   await expect(page.locator(".tb-points")).toHaveText(one.score.map(String));
   // the next seat's deal: a bot's by itself, or Ayşe's tap
   const dealer = (one.rows[0].dealer + 1) % 4;
@@ -143,9 +143,9 @@ test("a match with three bots: its length, every card legal, the sheet, the winn
   const top = Math.max(...end.score);
   expect(end.winners).toEqual([0, 1, 2, 3].filter((s) => end.score[s] === top));
   await expect(page.locator(".bk-won")).toHaveText(/(wins!|kazandı!)$/);
-  // the match's applause, and no clap of its own for its last deal
+  // the match's applause, and nothing of its own for its last deal
   await expect.poll(() => page.evaluate(() => window.tableApplause)).toBe(1);
-  expect(await clapped()).toBe(made(one.rows[0]));
+  expect(await heard()).toEqual(said);
   // the last trick lies a moment, the card that took it lit, then slides
   // to its taker and is gone
   const gathered = page.locator(".bk-trick .cd-card.gather");
@@ -183,9 +183,12 @@ test("a match with three bots: its length, every card legal, the sheet, the winn
   await page.getByRole("button", { name: SAVED }).click();
   await expect(page.locator(".saves > li").first()).toContainText("Ayşe");
   await page.keyboard.press("Escape");
-  // and in the stats, under Batak; the cards' sounds credited
+  // and in the stats, under Batak; the cards' and the table's sounds
+  // credited
   await page.getByRole("button", { name: /^(Menu|Menü)$/ }).click();
-  await expect(page.locator(".site-menu footer")).toContainText("Kenney");
+  await expect(page.locator(".site-menu footer")).toContainText(
+    "Kenney, Pixabay & Freesound",
+  );
   await page.getByRole("button", { name: STATS }).click();
   await expect(
     page.locator(".dialog.stats h4", { hasText: /^Batak$/ }),

@@ -6,8 +6,8 @@ import {
   Undo,
   tell,
   useChangedAt,
-  useClap,
   useHeard,
+  useRoundEnd,
   useTable,
 } from "../Table";
 import { Card, Suit } from "../Cards/Card";
@@ -285,11 +285,12 @@ export default function Batak() {
     lobby: true,
   });
   const state = table.game ?? EMPTY;
-  // everyone hears a card put down, a trick slid to its taker, and a
-  // short clap for a bid made at a deal's end (the match's own applause
-  // at its end, Table); a new sound level puts a card down
+  // everyone hears a card put down, a trick slid to its taker, and at a
+  // deal's end the table clapping for a bid made or going "awww" for one
+  // gone down (the match's own applause at its end, Table); a new sound
+  // level puts a card down
   const sounds = useCardSounds();
-  const clap = useClap();
+  const roundEnd = useRoundEnd();
   // the trick slid only if nothing's been played since: a lead clears it
   const now = useRef(null);
   now.current = table.game;
@@ -301,7 +302,7 @@ export default function Batak() {
       setTimeout(() => now.current?.last.n === n && sounds.slide(), GATHER_MS);
       const g = now.current;
       const row = g?.phase === "over" && g.turn !== null && g.rows?.at(-1);
-      if (row && row.points[row.bidder] > 0) clap();
+      if (row) roundEnd(row.points[row.bidder] > 0);
     },
     sounds.put,
   );

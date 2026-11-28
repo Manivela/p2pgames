@@ -25,6 +25,8 @@ import { useKnock, useKnockTaps } from "../knock";
 import { ScoreSheet } from "../ScoreSheet";
 import tok from "./assets/tok.mp3";
 import applause from "../Okey/assets/finish.mp3";
+import cheer from "../Okey/assets/won.mp3";
+import awww from "./assets/aww.mp3";
 import "./table.css";
 import { botName } from "../botName";
 
@@ -717,12 +719,14 @@ export function useHeard(last, hear, sample) {
 }
 
 // A game won, seen being played: the table clapping, as at the Okey table
-// when a round's finished (finish.mp3, OkeyContext.jsx); a match's (Batak's)
-// when it's over, its deals with a short clap of their own (useClap).
-// Dev-only window.tableApplause counts them.
+// when a round's finished (finish.mp3, OkeyContext.jsx); a match of rounds
+// on a sheet (Batak's) for longer, as Okey's game over (won.mp3), its
+// rounds' ends with sounds of their own (useRoundEnd). Dev-only
+// window.tableApplause counts them.
 function useApplause(game) {
   const { volume } = useVolume();
-  const [play] = useSound(applause, { volume: 0.5 * volume });
+  const [clap] = useSound(applause, { volume: 0.5 * volume });
+  const [long] = useSound(cheer, { volume: 0.5 * volume });
   // the game the last move heard was in: a new one (dealt, or a kept one
   // played again, won already) isn't a win seen
   const was = useRef(game?.id);
@@ -732,7 +736,7 @@ function useApplause(game) {
       const same = was.current === game.id;
       was.current = game.id;
       if (!same || !(game.winner || game.winners?.length)) return;
-      play();
+      (game.rows ? long : clap)();
       if (import.meta.env.DEV) {
         window.tableApplause = (window.tableApplause ?? 0) + 1;
       }
@@ -741,18 +745,23 @@ function useApplause(game) {
   );
 }
 
-// A round of a match well played (Batak's bid made): a short clap, the
-// applause's first moment, at this device's sound level; play() to hear
-// it. Dev-only window.tableClaps counts them.
-export function useClap() {
+// A round of a match over (a Batak deal), called with whether it went
+// well: the table clapping, as for Okey's round (finish.mp3), or going
+// "awww" (aww.mp3:
+// Nox_Sound's "Voice_Crowd_Small_Expression_Awww_Stereo", Freesound
+// 752706, CC0; about 5 dB louder, so played quieter), at this device's
+// sound level. Dev-only window.tableRounds lists them ("clap", "aww").
+export function useRoundEnd() {
   const { volume } = useVolume();
-  const [play] = useSound(applause, {
-    volume: 0.4 * volume,
-    sprite: { clap: [0, 900] },
-  });
-  return () => {
-    play({ id: "clap" });
-    if (import.meta.env.DEV) window.tableClaps = (window.tableClaps ?? 0) + 1;
+  const [clap] = useSound(applause, { volume: 0.5 * volume });
+  const [aww] = useSound(awww, { volume: 0.3 * volume });
+  return (made) => {
+    (made ? clap : aww)();
+    if (import.meta.env.DEV)
+      window.tableRounds = [
+        ...(window.tableRounds ?? []),
+        made ? "clap" : "aww",
+      ];
   };
 }
 
