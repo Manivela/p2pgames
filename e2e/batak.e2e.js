@@ -90,9 +90,10 @@ async function playTo(page, deals, keyed) {
       if (!keyed.card) {
         keyed.card = Number(await first.getAttribute("data-card"));
         await page.keyboard.press("1");
+        // gone from her hand: the next bot may already have played after it
         await expect
-          .poll(async () => (await game(page)).last.card)
-          .toBe(keyed.card);
+          .poll(async () => (await game(page)).hands[0])
+          .not.toContain(keyed.card);
       } else await first.click(CORNER);
       await expect.poll(async () => (await game(page)).last.n).not.toBe(played);
     }
@@ -142,7 +143,7 @@ test("a match with three bots: its length, every card legal, the sheet, the winn
   expect(end.turn).toBeNull();
   const top = Math.max(...end.score);
   expect(end.winners).toEqual([0, 1, 2, 3].filter((s) => end.score[s] === top));
-  await expect(page.locator(".bk-won")).toHaveText(/(wins!|kazandı!)$/);
+  await expect(page.locator(".bk-won")).toHaveText(/(wins?!|kazandı!)$/);
   // the match's applause, and nothing of its own for its last deal
   await expect.poll(() => page.evaluate(() => window.tableApplause)).toBe(1);
   expect(await heard()).toEqual(said);
