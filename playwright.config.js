@@ -52,6 +52,18 @@ export default defineConfig({
         locale: "tr-TR",
       },
     },
+    // a phone held upright, as most are, the browser's bars taking their
+    // share of the screen: Batak's table so far, whose bids are laid out
+    // for it
+    {
+      name: "upright",
+      testMatch: "batak.e2e.js",
+      use: {
+        viewport: { width: 390, height: 660 },
+        hasTouch: true,
+        locale: "tr-TR",
+      },
+    },
     {
       name: "desktop",
       use: { viewport: { width: 1348, height: 870 }, locale: "en-US" },

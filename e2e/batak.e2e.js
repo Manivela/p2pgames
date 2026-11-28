@@ -26,6 +26,11 @@ const ENDING =
 const SAVED = /^(Saved games|Kayıtlı oyunlar)$/;
 const DEALS = { name: /^(Deals|Dağıtım sayısı)/ };
 const STATS = /^(Your stats|İstatistiklerin)$/;
+const ROWS = /^(Hand in two rows|Eldeki kartlar iki sırada)$/;
+// a card in your hand tapped where a finger finds it, by its top left
+// corner, the strip that shows past the card laid over it (on a phone
+// upright, all that does)
+const CORNER = { position: { x: 8, y: 14 } };
 
 // the table full, waiting for its Start; the match's length (`deals`)
 // picked in the settings first, if given, then started
@@ -63,20 +68,20 @@ async function playTo(page, deals, keyed) {
     const s = await game(page);
     if ((s.rows?.length ?? 0) >= deals) return;
     if (s.turn === 0 && s.phase === "bid") {
-      const bids = page.locator(".bk-bids button");
+      const bids = page.locator(".bk-bids button:enabled");
       await expect(bids.first()).toBeVisible();
       const pass = page.locator(".bk-bids").getByRole("button", {
         name: PASS,
       });
       await ((await pass.count()) ? pass : bids.first()).click();
     } else if (s.turn === 0 && s.phase === "trump") {
-      await page.locator(".bk-bids.suits button").first().click();
+      await page.locator(".bk-suits button").first().click();
     } else if (s.turn === 0 && s.phase === "play") {
       const played = s.last.n;
       // a card it can't play says why, and stays
       const no = page.locator(".bk-hand .cd-card.no");
       if (await no.count()) {
-        await no.first().click();
+        await no.first().click(CORNER);
         await expect(page.getByRole("status")).toBeVisible();
         expect((await game(page)).last.n).toBe(played);
       }
@@ -88,7 +93,7 @@ async function playTo(page, deals, keyed) {
         await expect
           .poll(async () => (await game(page)).last.card)
           .toBe(keyed.card);
-      } else await first.click();
+      } else await first.click(CORNER);
       await expect.poll(async () => (await game(page)).last.n).not.toBe(played);
     }
     await page.waitForTimeout(100);
@@ -417,14 +422,16 @@ async function move(page, seat) {
   if (s.phase === "bid") {
     const pass = page.locator(".bk-bids").getByRole("button", { name: PASS });
     await (
-      (await pass.count()) ? pass : page.locator(".bk-bids button").first()
+      (await pass.count())
+        ? pass
+        : page.locator(".bk-bids button:enabled").first()
     ).click();
   } else if (s.phase === "trump") {
-    await page.locator(".bk-bids.suits button").first().click();
+    await page.locator(".bk-suits button").first().click();
   } else if (s.phase === "play") {
     const card = page.locator(".bk-hand [data-legal]").first();
     const played = Number(await card.getAttribute("data-card"));
-    await card.click();
+    await card.click(CORNER);
     return played;
   }
   await expect.poll(async () => (await game(page)).last.n).not.toBe(s.last.n);
@@ -487,7 +494,7 @@ test("two at the table: each sees only their own hand, the other's card across",
 
 // Ayşe's bid: a pass, or the least she may when she can't pass
 async function bidOnce(page) {
-  const bids = page.locator(".bk-bids button");
+  const bids = page.locator(".bk-bids button:enabled");
   await expect(bids.first()).toBeVisible();
   const pass = page.locator(".bk-bids").getByRole("button", { name: PASS });
   await ((await pass.count()) ? pass : bids.first()).click();
@@ -522,9 +529,94 @@ test("a bid taken back by its bidder, till the next one speaks", async ({
   const s = await game(page);
   if (s.phase === "trump" && s.turn === 0) {
     await expect(undo).toBeVisible();
-    await page.locator(".bk-bids.suits button").first().click();
+    await page.locator(".bk-suits button").first().click();
   }
   await expect(undo).toHaveCount(0);
+});
+
+// a phone held upright: the bids up the frame from Pass at the bottom, in
+// two lines of five side by side where the middle's too short for one
+// (batak.css), every chip inside the frame and taking its own tap
+test("upright on a phone: the bids up the frame from Pass, each its own tap", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "upright", "a phone held upright");
+  const page = await withBots(browser, info);
+  await page.evaluate(() => sessionStorage.setItem("botPace", "60000"));
+  await expect(page.locator(".bk-hand .cd-card")).toHaveCount(13, NET);
+  await expect(page.locator(".cd-flights .cd-card")).toHaveCount(0, NET);
+  const ask = () =>
+    page.evaluate(() =>
+      window.batak.set({
+        ...window.batak.get(),
+        phase: "bid",
+        bids: [null, null, null, null],
+        bidder: null,
+        contract: null,
+        trump: null,
+        dealer: 3,
+        turn: 0,
+        back: null,
+      }),
+    );
+  await ask();
+  const bids = page.locator(".bk-bids");
+  const chip = (n) =>
+    bids.getByRole("button", { name: String(n), exact: true });
+  const pass = bids.getByRole("button", { name: PASS });
+  await expect(bids.locator("button:enabled")).toHaveCount(10);
+  const frame = await page.locator(".bk-frame").boundingBox();
+  for (const b of await bids.locator("button").all()) {
+    const r = await b.boundingBox();
+    expect(r.x).toBeGreaterThanOrEqual(frame.x);
+    expect(r.y).toBeGreaterThanOrEqual(frame.y);
+    expect(r.x + r.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(r.y + r.height).toBeLessThanOrEqual(frame.y + frame.height);
+  }
+  // Pass at the bottom, 5 to 8 above it, 9 to 13 up the line beside it,
+  // well apart
+  const [p, five, eight, nine, thirteen] = await Promise.all(
+    [pass, chip(5), chip(8), chip(9), chip(13)].map((l) => l.boundingBox()),
+  );
+  expect(five.y).toBeLessThan(p.y);
+  expect(eight.y).toBeLessThan(five.y);
+  expect(Math.abs(five.x - p.x)).toBeLessThan(1);
+  expect(Math.abs(nine.y - p.y)).toBeLessThan(1);
+  expect(Math.abs(thirteen.y - eight.y)).toBeLessThan(1);
+  expect(nine.x - (p.x + p.width)).toBeGreaterThan(p.width / 2);
+  // each takes its own tap
+  await chip(7).click();
+  await expect.poll(async () => (await game(page)).bids[0]).toBe(7);
+  await ask();
+  await pass.click();
+  await expect.poll(async () => (await game(page)).bids[0]).toBe(0);
+});
+
+// your hand in two rows if you'd like it, this device's setting (⋯ →
+// Settings), kept for every game; on a phone upright it is anyway, and
+// on the shortest screen one row, two leaving the bids no room
+test("a hand in two rows, as this device's settings say", async ({
+  browser,
+}, info) => {
+  test.skip(info.project.name === "upright", "two rows there anyway");
+  const page = await withBots(browser, info);
+  await page.evaluate(() => sessionStorage.setItem("botPace", "60000"));
+  const cards = page.locator(".bk-hand .cd-card");
+  await expect(cards).toHaveCount(13, NET);
+  await expect(page.locator(".cd-flights .cd-card")).toHaveCount(0, NET);
+  const rows = async () =>
+    new Set(
+      await cards.evaluateAll((els) =>
+        els.map((el) => Math.round(el.getBoundingClientRect().top)),
+      ),
+    ).size;
+  expect(await rows()).toBe(1);
+  await settings(page);
+  await page.getByRole("checkbox", { name: ROWS }).check();
+  await page.keyboard.press("Escape");
+  await expect.poll(rows).toBe(info.project.name === "small-phone" ? 1 : 2);
+  const kept = await page.evaluate(() => localStorage.getItem("hand-rows"));
+  expect(JSON.parse(kept).state.rows).toBe(true);
 });
 
 // a card by its name: "AS" the ace of spades, "10H", "2C", "QD"
@@ -568,12 +660,12 @@ test("a card picked before your turn is played once it comes, if it may be", asy
   }, hands);
   const at = (name) => page.locator(`.bk-hand [data-card="${card(name)}"]`);
   // one card picked: a tap again puts it back, another changes it
-  await at("KH").click();
+  await at("KH").click(CORNER);
   await expect(at("KH")).toHaveAttribute("aria-pressed", "true");
-  await at("KH").click();
+  await at("KH").click(CORNER);
   await expect(at("KH")).toHaveAttribute("aria-pressed", "false");
-  await at("AH").click();
-  await at("QH").click();
+  await at("AH").click(CORNER);
+  await at("QH").click(CORNER);
   await expect(page.locator('.bk-hand [aria-pressed="true"]')).toHaveCount(1);
   await expect(at("QH")).toHaveAttribute("aria-pressed", "true");
   // her turn: a heart may not go on the clubs led; said, and it goes back
@@ -584,10 +676,10 @@ test("a card picked before your turn is played once it comes, if it may be", asy
   const s = await game(page);
   expect([s.turn, s.trick.length]).toEqual([0, 3]);
   await expect(at("QH")).not.toHaveClass(/picked/);
-  await at("2C").click();
+  await at("2C").click(CORNER);
   // seat 3 trumped it and leads: the jack picked meanwhile goes after it
   await expect.poll(async () => (await game(page)).turn).toBe(3);
-  await at("JH").click();
+  await at("JH").click(CORNER);
   await expect
     .poll(async () => (await game(page)).last, { timeout: 10000 })
     .toMatchObject({ seat: 0, card: card("JH") });

@@ -15,7 +15,7 @@ import { ended, freeSlot, isElden, pileOut, rowOf, tableSeats } from "./okey";
 import { useKeyHints } from "../../hooks/useStore";
 import { useEscape, useKey } from "../../hooks/useKey";
 import { useKnockTaps } from "../knock";
-import { GlassDefs } from "./TeaGlass";
+import { GlassDefs } from "../TeaGlass";
 import ReadyCheck from "../ReadyCheck";
 
 // The table is laid out in tile widths: --t, the width of a tile in your

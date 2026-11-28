@@ -402,3 +402,107 @@ html:has(.tb-fit) {
 .tb-fit .tb-scores kbd {
   right: 0;
 }
+
+/* a seat's round face (Face.jsx), --face across (a table's own, 64px if
+   it sets none), in the seat's colour */
+.tb-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--face, 64px);
+  height: var(--face, 64px);
+  border: calc(var(--face, 64px) * 0.05) solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: var(--seat);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: calc(var(--face, 64px) * 0.44);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tb-face.empty {
+  border-style: dashed;
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: none;
+}
+
+.tb-plate.turn .tb-face {
+  box-shadow:
+    0 0 0 3px #ffd54f,
+    0 0 22px rgba(255, 213, 79, 0.8);
+}
+
+/* its ring (Ring), --ring out from it (12px if the table sets none), the
+   arcs half that thick */
+.tb-face .tb-ring {
+  position: absolute;
+  inset: calc(var(--ring, 12px) * -1);
+  border-radius: 50%;
+  mask: radial-gradient(
+    circle closest-side,
+    transparent calc(100% - var(--ring, 12px) * 0.58),
+    #000 calc(100% - var(--ring, 12px) * 0.5)
+  );
+}
+
+/* the match won (Trophy.jsx): a trophy, gold, silver or bronze, or the tea
+   glass, popping in one after another once the winner's been named */
+@keyframes tb-trophy {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+
+  60% {
+    scale: 1.12;
+    opacity: 1;
+  }
+}
+
+.tb-trophy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font-size: 32px;
+  line-height: 1;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  animation: tb-trophy 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 1.7s backwards;
+}
+
+.tb-trophy.p2 {
+  filter: grayscale(1) brightness(1.25);
+  animation-delay: 1.9s;
+}
+
+.tb-trophy.p3 {
+  filter: grayscale(1) sepia(0.9) saturate(3) hue-rotate(-40deg) brightness(0.7)
+    contrast(1.3);
+  animation-delay: 2.1s;
+}
+
+.tb-trophy.tea {
+  position: relative;
+  width: 1.25em;
+  height: 1.375em;
+  animation-delay: 2.3s;
+}
+
+/* the glass as big as its place, whatever the Okey table's styles say */
+.tb-trophy .glass {
+  position: static;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.4));
+  cursor: pointer;
+}
+
+.tb-trophy .glass-defs {
+  position: absolute;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-trophy {
+    animation: none;
+  }
+}

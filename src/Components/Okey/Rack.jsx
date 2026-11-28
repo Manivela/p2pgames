@@ -28,7 +28,7 @@ import {
   seatAt,
 } from "./okey";
 import { seatColors } from "./constants";
-import TeaGlass from "./TeaGlass";
+import TeaGlass from "../TeaGlass";
 import { initial } from "../botName";
 
 const turnOf = (s, player) =>

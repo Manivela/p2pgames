@@ -110,6 +110,7 @@ export const RULES = {
         "No trump is led till one's been played. The highest trump takes the trick, or with none, the highest of the suit led; whoever takes it leads the next.",
         "Tap a card before your turn and it's played once your turn comes, if it may be; tap it again to keep it.",
         "Each trick is a point. A bidder short of their bid, or anyone else who takes none, goes down: they lose the bid instead.",
+        "Round each face a ring fills a trick at a time, the bidder's cut into their bid; anyone else still on none once tricks are being taken is ringed red. Trumps' cards have a gold edge.",
         "A game is 8 deals, or 4, 12, 16, 32 or endless (∞, till someone ends it in ⋯), as picked in ⋯ before it starts, each dealing in turn. The most points at the end wins.",
       ],
     },

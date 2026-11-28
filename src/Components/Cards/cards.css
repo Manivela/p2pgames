@@ -56,10 +56,17 @@
   color: inherit;
 }
 
-/* a card face down, as one dealt to someone else flies to them (deal.js) */
+/* a card face down: one dealt to someone else as it flies to them
+   (deal.js), the deck, the dealer's mark, another's hand (Deck.jsx); its
+   stripes --stripe wide */
+.cd-back,
 .cd-card.back {
   border: calc(var(--cw, 60px) * 0.05) solid #fffdf8;
-  background: repeating-linear-gradient(45deg, #8e1f2c 0 4px, #a92c3b 4px 8px);
+  background: repeating-linear-gradient(
+    45deg,
+    #8e1f2c 0 var(--stripe, 4px),
+    #a92c3b var(--stripe, 4px) calc(var(--stripe, 4px) * 2)
+  );
 }
 
 /* the cards dealt fly over the page, in screen pixels (deal.js) */
@@ -74,4 +81,112 @@
   position: absolute;
   left: 0;
   top: 0;
+}
+
+/* the deck in the middle (Deck.jsx): four backs, each a little higher and
+   to the left, a deck's edge */
+.cd-deck {
+  position: relative;
+  display: block;
+  width: calc(var(--cw) * 0.8);
+  height: calc(var(--cw) * 1.12);
+  transition: translate 0.15s;
+}
+
+.cd-deck i {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--cw) * 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  translate: calc(var(--i) * -2px) calc(var(--i) * -3px);
+}
+
+/* a deck to tap glows, and lifts under the pointer */
+@keyframes cd-deck-glow {
+  50% {
+    box-shadow:
+      0 0 0 3px #ffd54f,
+      0 0 26px rgba(255, 213, 79, 0.85);
+  }
+}
+
+button .cd-deck i:last-child {
+  animation: cd-deck-glow 1.8s ease-in-out infinite;
+}
+
+button:hover .cd-deck {
+  translate: 0 -6px;
+}
+
+/* pressed while the table waits for everyone: no glow, marked ready */
+button[aria-pressed="true"] .cd-deck i:last-child {
+  animation: none;
+  box-shadow: 0 0 0 3px #b9f6ca;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button .cd-deck i:last-child {
+    animation: none;
+    box-shadow: 0 0 0 3px #ffd54f;
+  }
+}
+
+/* what a tap on it does, under it, the deck itself kept in the middle */
+.cd-deck-word {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  color: #fffdf8;
+  font-size: max(calc(var(--cw) * 0.2), 13px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* the dealer's mark: two backs, the top one up and left */
+.cd-dealer {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 22px;
+  --stripe: 2px;
+}
+
+.cd-dealer i {
+  position: absolute;
+  inset: 0;
+  border-width: 1.5px;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.cd-dealer i:last-child {
+  translate: -2px -2px;
+}
+
+/* another's hand (Deck.jsx): its backs --back wide (a table's own, 36px
+   if it sets none), fanned 7° apart round a point below their feet, from
+   its foot's middle */
+.cd-fan {
+  --stripe: calc(var(--back, 36px) / 12);
+  position: relative;
+  display: block;
+  width: 0;
+  height: calc(var(--back, 36px) * 1.62);
+}
+
+.cd-fan i {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--back, 36px) / -2);
+  width: var(--back, 36px);
+  height: calc(var(--back, 36px) * 1.44);
+  border-width: max(1px, calc(var(--back, 36px) / 18));
+  border-radius: calc(var(--back, 36px) / 9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transform-origin: 50% 130%;
+  rotate: var(--a);
 }

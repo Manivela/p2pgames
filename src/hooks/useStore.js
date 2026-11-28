@@ -88,6 +88,16 @@ export const useFacing = create(
   ),
 );
 
+// your hand of cards in two rows on this device, at every card table (⋯ →
+// Settings); a phone held upright has them anyway, one row's cards too
+// narrow there to tap
+export const useHandRows = create(
+  persist((set) => ({ rows: false, setRows: (rows) => set({ rows }) }), {
+    name: "hand-rows",
+    storage: createJSONStorage(() => localStorage),
+  }),
+);
+
 // your Okey rack's row length on this device, any game you sit at (the
 // Settings dialog); null: the table's (OkeyContext writes it on your seat)
 export const useRackRow = create(

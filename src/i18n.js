@@ -161,6 +161,10 @@ const TR = [
       "Her el bir puan. İhaleyi alan söylediği kadar, ya da başka biri hiç el alamazsa batar: ihale kadar puan kaybeder.",
     ],
     [
+      "Round each face a ring fills a trick at a time, the bidder's cut into their bid; anyone else still on none once tricks are being taken is ringed red. Trumps' cards have a gold edge.",
+      "Her yüzün çevresindeki halka alınan her elle dolar, ihaleyi alanınki ihalesi kadar dilime bölünür; eller alınırken hâlâ hiç almamış olanın halkası kırmızıya döner. Kozların kenarı altın rengidir.",
+    ],
+    [
       "A game is 8 deals, or 4, 12, 16, 32 or endless (∞, till someone ends it in ⋯), as picked in ⋯ before it starts, each dealing in turn. The most points at the end wins.",
       "Bir oyun 8 dağıtım sürer, ya da başlamadan ⋯ menüsünden seçilirse 4, 12, 16, 32 veya sonsuz (∞, biri ⋯ menüsünden bitirene dek); herkes sırayla dağıtır. Sonunda en çok puanı olan kazanır.",
     ],
@@ -616,6 +620,7 @@ const TR = [
   [/^(.+) & (.+) win!$/, "$1 & $2 kazandı!"],
   [/^No tiles left$/, "Taş kalmadı"], // before "(.+) left"
   [/^Home on the left$/, "Ev solda"], // before "(.+) left"
+  [/^Hand in two rows$/, "Eldeki kartlar iki sırada"],
   [/^(.+) left$/, "$1 ayrıldı"],
   [/^(.+) changed the rules$/, "$1 kuralları değiştirdi"],
   // the room's settings (Settings.jsx, hooks/useRoom.js)
@@ -803,11 +808,15 @@ const TR = [
   [/^West$/, "Batı"],
   [/^Bid$/, "İhale"],
   [/^Trumps$/, "Koz"],
-  [/^This deal$/, "Bu el"],
+  [/^Dealer$/, "Dağıtan"],
+  // a match won: trophies for the first three, the tea for the last
+  // (Table/Trophy.jsx)
+  [/^First place$/, "Birinci"],
+  [/^Second place$/, "İkinci"],
+  [/^Third place$/, "Üçüncü"],
+  [/^Buys the tea$/, "Çaylar ondan"],
   [/^Deals$/, "Dağıtım sayısı"],
   [/^Deal$/, "Dağıt"],
-  [/^Tricks taken$/, "Aldığı el"],
-  [/^Tricks taken, of the bid$/, "Aldığı el / ihale"],
   [/^No trumps till one's been played$/, "Koz çıkmadan koz açılmaz"],
   [/^Follow the suit led$/, "Yerdeki rengi takip et"],
   [/^Trump it: you have none of the suit led$/, "Koz çak: yerdeki renkten yok"],

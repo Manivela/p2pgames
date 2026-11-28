@@ -1,5 +1,7 @@
 // An ince belli tea glass on a scalloped red and white saucer, in front of
-// whoever's turn it is (Rack.jsx). Drawn in a 100 × 110 box. A tap on it
+// whoever's turn it is at the Okey table (Okey/Rack.jsx), and by last
+// place's name once a match is won: the loser buys the tea (Table/Trophy.jsx).
+// Drawn in a 100 × 110 box. A tap on it
 // pours the next drink: a bottle of Perge (Antalya's beer), a glass of
 // rakı, tea again.
 import { create } from "zustand";
@@ -277,7 +279,7 @@ const DRINKS = [TEA, PERGE, RAKI_GLASS];
 // its own (CLAUDE.md), as anyone can tap at any time
 const usePoured = create(() => ({ n: 0 }));
 
-// One at every seat while a round is on (Rack.jsx), shown at whoever's turn
+// One at every seat while a round is on (Okey/Rack.jsx), shown at whoever's turn
 // it is: a glass made at the next seat and taken down at the last, its 80
 // elements laid out anew, held up the frame of every discard by half
 export default function TeaGlass({ idle }) {
@@ -297,7 +299,7 @@ export default function TeaGlass({ idle }) {
   );
 }
 
-// the glasses' gradients and mask, once on the table (Board.jsx): an idle
+// the glasses' gradients and mask, once on the table (Okey/Board.jsx): an idle
 // glass's own would be hidden with it, and a mask whose content is hidden
 // hides what it masks in the glass that shows
 export function GlassDefs() {

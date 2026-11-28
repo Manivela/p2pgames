@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useKey } from "../../hooks/useKey";
+import { useHandRows } from "../../hooks/useStore";
 import {
   Table,
   Undo,
@@ -10,6 +11,7 @@ import {
   useTable,
 } from "../Table";
 import { Card, Suit } from "../Cards/Card";
+import { Deck } from "../Cards/Deck";
 import { useCardSounds } from "../Cards/sounds";
 import { dealCards } from "../Cards/deal";
 import { usePick } from "../Cards/pick";
@@ -18,7 +20,6 @@ import bot from "./bot";
 import {
   DEALS,
   bid,
-  bidsOpen,
   dealNext,
   endMatch,
   legal,
@@ -28,6 +29,7 @@ import {
   undo,
   whyNot,
 } from "./rules";
+import { Bids, Frame, SeatFace, SeatFelt, Trumps } from "./Felt";
 import "./batak.css";
 
 // The room's Batak table (Table: its own Yjs map, the four seats, ⋯), the
@@ -50,24 +52,9 @@ const EMPTY = {
   turn: null,
 };
 
-// What's said by a seat's name: its bid while bidding, then its tricks
-// (the bidder's against the contract), and at the end what the deal was
-// worth to it
-function info(state, s) {
-  const { phase, bids, bidder, contract, taken, points } = state;
-  if (phase === "bid") {
-    if (bids[s] === null) return null;
-    return { value: bids[s] ? String(bids[s]) : t("Pass"), title: t("Bid") };
-  }
-  if (phase === "over") {
-    const p = points[s];
-    return { value: p > 0 ? `+${p}` : String(p), title: t("This deal") };
-  }
-  if (phase === "none") return null;
-  return s === bidder
-    ? { value: `${taken[s]}/${contract}`, title: t("Tricks taken, of the bid") }
-    : { value: String(taken[s]), title: t("Tricks taken") };
-}
+// who sits at a seat, a bot by its name; nobody, none
+const nameAt = (table, s) =>
+  table.seats[s] && (table.seats[s].bot ? table.seats[s].name : table.names[s]);
 
 // The match's score sheet: a row a deal, each seat's points, the bidder's
 // with their trumps; the deal being played, its bidder's bid so far, and
@@ -115,13 +102,13 @@ const SHUFFLE_MS = 700;
 // slides to its taker (batak.css); a bot leads once it's gone (bot.js)
 const GATHER_MS = 1000;
 
-// The middle of the table: the bid buttons or trumps to name when it's
-// yours to, the trick on the table, at a deal's end the next deal's tap
-// for its players, and at the match's end who won it and a new one's tap
-// for its players. A card played comes from its player; a trick taken
-// lies 1 s,
-// its taking card lit, then slides to its taker: only as this page sees it
-// happen, so a page that comes later finds the felt bare.
+// The middle of the table: the bids while bidding and the trumps to name
+// (Felt.jsx), everyone's to see, yours to tap when it's your turn; the
+// trick on the table; at a deal's end the deck, the next deal's tap for its
+// players, and at the match's end who won it over a new match's deck. A
+// card played comes from its player; a trick taken lies 1 s, its taking
+// card lit, then slides to its taker: only as this page sees it happen, so
+// a page that comes later finds the felt bare.
 function Middle({ state, table, place, dealing, from }) {
   const { phase, turn, trick, lastTrick, last } = state;
   const yours = turn !== null && table.mine.includes(turn);
@@ -154,36 +141,26 @@ function Middle({ state, table, place, dealing, from }) {
   if (start) {
     return (
       <button className="bk-next start" aria-label={t("Start")} onClick={start}>
-        {t("Start")}
+        <Deck word={t("Start")} />
         <kbd>N</kbd>
       </button>
     );
   }
   if (phase === "none") return <p className="bk-note">{table.note}</p>;
-  // the bids once the cards are dealt (Cards/deal.js), none while a ready
-  // check holds the table (its plate's over the middle)
+  // the bids once the cards are dealt (Cards/deal.js); none to tap while
+  // a ready check holds the table (its plate's over the middle)
   const asked = yours && !table.check.open;
-  if (asked && phase === "bid" && !dealing) {
+  if (phase === "bid" && !dealing) {
     return (
-      <div className="bk-bids" role="group" aria-label={t("Bid")}>
-        {bidsOpen(state).map((n) => (
-          <button key={n} onClick={() => act(bid(state, turn, n))}>
-            {n ? n : t("Pass")}
-          </button>
-        ))}
-      </div>
+      <Bids
+        state={state}
+        names={[0, 1, 2, 3].map((s) => nameAt(table, s))}
+        onBid={asked ? (n) => act(bid(state, turn, n)) : null}
+      />
     );
   }
-  if (asked && phase === "trump") {
-    return (
-      <div className="bk-bids suits" role="group" aria-label={t("Trumps")}>
-        {[0, 1, 2, 3].map((s) => (
-          <button key={s} onClick={() => act(trump(state, turn, s))}>
-            <Suit suit={s} />
-          </button>
-        ))}
-      </div>
-    );
+  if (phase === "trump") {
+    return <Trumps onPick={asked ? (s) => act(trump(state, turn, s)) : null} />;
   }
   const taken = !trick.length && seen && lastTrick;
   const shown = trick.length ? trick : taken ? lastTrick.cards : [];
@@ -205,7 +182,11 @@ function Middle({ state, table, place, dealing, from }) {
         />
       ))}
       {won && (
-        <p className="bk-won">{t(`${won.map(nameOf).join(" & ")} wins!`)}</p>
+        <p className="bk-won">
+          {t(
+            `${won.map(nameOf).join(" & ")} ${won.length > 1 ? "win" : "wins"}!`,
+          )}
+        </p>
       )}
       {(deal || next) && (
         <button
@@ -214,7 +195,7 @@ function Middle({ state, table, place, dealing, from }) {
           aria-pressed={table.waits ? table.pressed : undefined}
           onClick={deal || next}
         >
-          {t(deal ? "Deal" : "Next game")}
+          <Deck word={t(deal ? "Deal" : "Next game")} />
           <kbd>N</kbd>
         </button>
       )}
@@ -260,15 +241,19 @@ function Hand({ state, table, seat, from }) {
     n: state.last?.n,
     play: throwIt,
   });
+  // in two rows (a phone upright, or this device's settings: batak.css),
+  // past seven cards: the first half above, the rest after the break
+  const per = cards.length > 7 ? Math.ceil(cards.length / 2) : cards.length;
   return (
     <div
       className="bk-hand"
-      style={{ "--n": Math.max(cards.length, 1) }}
+      style={{ "--n": Math.max(cards.length, 1), "--per": Math.max(per, 1) }}
       ref={hand}
     >
-      {cards.map((card) => {
+      {cards.map((card, i) => {
         const k = KEYS[playable.indexOf(card)];
-        return (
+        return [
+          i === per && <i key="row" className="bk-row" />,
           <Card
             key={card}
             card={card}
@@ -283,8 +268,8 @@ function Hand({ state, table, seat, from }) {
             onClick={() => tap(card)}
           >
             {k && <CardKey k={k} press={() => tap(card)} />}
-          </Card>
-        );
+          </Card>,
+        ];
       })}
     </div>
   );
@@ -362,16 +347,23 @@ export default function Batak() {
     const timer = setTimeout(() => setDealing(false), ms);
     return () => clearTimeout(timer);
   }, [dealtAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // your hand in two rows on this device, if you'd like (batak.css)
+  const { rows, setRows } = useHandRows();
   return (
     <Table
       table={table}
-      // the bidder's trumps by their name, once named
-      mark={(s) =>
-        s === state.bidder && state.trump !== null ? (
-          <Suit suit={state.trump} />
-        ) : null
+      device={
+        <label>
+          <span>{t("Hand in two rows")}</span>
+          <input
+            type="checkbox"
+            checked={rows}
+            onChange={(e) => setRows(e.target.checked)}
+          />
+        </label>
       }
-      info={(s) => info(state, s)}
+      // each seat's face, its tricks round it (Felt.jsx)
+      mark={(s) => <SeatFace state={state} s={s} name={nameAt(table, s)} />}
       // the match's length, before it starts (Go's board size, as well),
       // everyone's
       everyone={
@@ -395,8 +387,13 @@ export default function Batak() {
       end={g && table.hosts && endMatch(g) && (() => table.act(endMatch(g)))}
     >
       {(plate) => (
-        // the felt, bare between the cards, knocks (Table)
-        <div className="bk-table" data-felt="" ref={board}>
+        // the felt, bare between the cards, knocks (Table); the trumps'
+        // cards marked wherever they lie (batak.css)
+        <div
+          className={`bk-table${state.trump != null ? ` trump-${state.trump}` : ""}${rows ? " rows" : ""}`}
+          data-felt=""
+          ref={board}
+        >
           {[0, 1, 2, 3].map((s) => (
             <div
               key={s}
@@ -404,16 +401,33 @@ export default function Batak() {
               data-seat={s}
               data-felt=""
             >
-              {plate(s)}
-              {back && s === g.back.seat && (
-                <Undo
-                  className="bk-undo"
-                  onClick={() => table.act(undo(g, s))}
+              <div className="bk-at">
+                {plate(s)}
+                <SeatFelt
+                  state={state}
+                  s={s}
+                  // a hand face down for each but the one you hold, not
+                  // while it's being dealt
+                  fan={
+                    state.phase !== "none" &&
+                    !dealing &&
+                    !(s === viewer && table.mine.includes(s))
+                  }
+                  undo={
+                    back &&
+                    s === g.back.seat && (
+                      <Undo
+                        className="bk-undo"
+                        onClick={() => table.act(undo(g, s))}
+                      />
+                    )
+                  }
                 />
-              )}
+              </div>
             </div>
           ))}
           <div className="bk-middle" data-felt="" data-middle="">
+            <Frame state={state} place={place} />
             <Middle
               state={state}
               table={table}
