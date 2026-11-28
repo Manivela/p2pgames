@@ -3,6 +3,11 @@
    under it for a word and Undo. In --u,
    a place's width, as Board.jsx draws. Names start with fr-, clear of
    Bootstrap 3's. */
+/* the room it takes, for the players' names to have the rest (table.css) */
+.tb-fit:has(.fr-scene) {
+  --board-aspect: calc(7.6 / 9);
+}
+
 .fr-scene {
   --u: min(100cqw / 7.6, 100cqh / 9);
   display: grid;

@@ -5,6 +5,12 @@
 /* The board is a wooden case on the table, seen from above, lit from the
    top left: its felt sunk below the frame, the checkers raised off it. The
    dice fly over it (.bg-air), each in 3D of its own. */
+/* the room it takes, for the players' names to have the rest
+   (table.css): Board.jsx's W over H */
+.tb-fit:has(.bg-scene) {
+  --board-aspect: calc(16.9 / 11.8);
+}
+
 .bg-scene {
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .5' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --p: min(100cqw / var(--board-w), 100cqh / var(--board-h));

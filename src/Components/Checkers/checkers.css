@@ -3,6 +3,11 @@
    right of the board and left for the one across (the screen held flat
    between two), or below and above on a screen held upright. In --q, a
    square. Names start with ck-, clear of Bootstrap 3's. */
+/* the room it takes, for the players' names to have the rest (table.css) */
+.tb-fit:has(.ck-scene) {
+  --board-aspect: calc(14.4 / 8.8);
+}
+
 .ck-scene {
   --q: min(100cqw / 14.4, 100cqh / 8.8);
   display: grid;

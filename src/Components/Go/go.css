@@ -6,6 +6,11 @@
    of Bootstrap 3's. */
 /* --s: the scene's unit, a 9×9 board's spacing, whatever the board; --u:
    the lines', a board --b wide (Board.jsx) in the same room */
+/* the room it takes, for the players' names to have the rest (table.css) */
+.tb-fit:has(.go-scene) {
+  --board-aspect: calc(15.4 / 9.8);
+}
+
 .go-scene {
   --s: min(100cqw / 15.4, 100cqh / 9.8);
   --u: calc(var(--s) * 9.8 / var(--b));

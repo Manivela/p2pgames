@@ -2,6 +2,11 @@
    a little askew, the grid in pencil, X in blue ink and O in red. Sizes in
    cqw, hundredths of the sheet's width, as Sheet.jsx draws in. Names start
    with tt-, clear of Bootstrap 3's. */
+/* the room it takes, for the players' names to have the rest (table.css) */
+.tb-fit:has(.tt-sheet) {
+  --board-aspect: calc(100 / 124);
+}
+
 .tt-sheet {
   position: relative;
   container-type: inline-size;

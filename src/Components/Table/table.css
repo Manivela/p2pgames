@@ -28,6 +28,9 @@ html:has(.tb-fit) {
 }
 
 .tb-fit {
+  /* measured by the players' column (.tb-head) for the room the board
+     leaves */
+  container: fit / size;
   height: 100%;
   display: grid;
   /* the players, the board, and room for ? and ⋯ in the corner */
@@ -47,10 +50,17 @@ html:has(.tb-fit) {
   flex-direction: column;
   justify-content: space-between;
   gap: 12px;
-  /* as wide as the names need, within what the board can spare */
+  /* as wide as the names need, within what the board can spare: the
+     width the room's height gives it (its width over its height,
+     --board-aspect, each game's own; a wide default spares nothing) leaves
+     beside the corner buttons; 260px, or a quarter of the screen, if
+     that's more */
   width: max-content;
   min-width: 190px;
-  max-width: min(260px, 26vw);
+  max-width: max(
+    min(260px, 26vw),
+    100cqw - (100cqh - 16px) * var(--board-aspect, 2) - var(--t) * 1.66 - 24px
+  );
   padding: 8px 0 calc(var(--t) * 0.92) 8px;
   font-size: 16px;
 }
@@ -218,10 +228,11 @@ html:has(.tb-fit) {
 /* a board that seats its players round it itself (Batak's): no column
    of plates, the board between the corner buttons, bottom left and right,
    so a hand along its bottom clears them; upright, above their row */
+/* the board the whole window, the corner buttons over its bottom
+   corners, which a board round its seats keeps clear (Batak's hand,
+   batak.css) */
 .tb-fit.around {
-  grid-template-columns: calc(var(--t) * 1.66) minmax(0, 1fr) calc(
-      var(--t) * 1.66
-    );
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tb-fit.around .tb-head {
@@ -229,7 +240,7 @@ html:has(.tb-fit) {
 }
 
 .tb-fit.around .tb-wrap {
-  grid-column: 2;
+  grid-column: 1;
 }
 
 @media (orientation: portrait) {

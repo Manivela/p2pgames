@@ -146,15 +146,23 @@
   grid-area: me;
 }
 
+/* the top's and yours as wide as their plates, leaving room either side
+   for a bidder's chip and trumps (.bk-by) and a hand face down */
 .bk-seat.top,
 .bk-seat.me {
-  width: min(var(--seat), 100cqw);
+  --room: calc(
+    100cqw - (var(--chip) * 1.3 + max(var(--cw) * 0.6, 28px) + 40px) * 2
+  );
+  width: max-content;
+  min-width: min(var(--seat), var(--room));
+  max-width: var(--room);
 }
 
 /* the two at the sides kept clear of the frame */
 .bk-seat.left {
   grid-area: left;
-  padding-right: var(--clear);
+  /* and its face, over its plate's left end, clear of the screen's edge */
+  padding: 0 var(--clear) 0 calc(6px + var(--ring));
 }
 
 .bk-seat.right {
@@ -163,8 +171,7 @@
 }
 
 /* upright, the two at the sides out at the edges, under their hands, the
-   right one's face clear of the left one's plate, their trophies over
-   their faces */
+   right one's face clear of the left one's plate */
 @container (max-width: 900px) and (orientation: portrait) {
   .bk-seat.left,
   .bk-seat.right {
@@ -183,19 +190,16 @@
     justify-content: flex-end;
     padding-left: calc(6px + var(--ring));
   }
-
-  .bk-seat:is(.left, .right) .bk-at > .tb-trophy {
-    top: auto;
-    bottom: calc(100% + var(--face) / 2 - var(--plate) / 2 + var(--ring));
-    left: calc(var(--face) / 2 - 6px);
-    translate: -50% 0;
-  }
 }
 
 /* the plate, and what lies round it on the felt, placed from it */
+/* as wide as the name, the Sit and the score need, all of the name
+   showing where the seat has the room; never narrower than --seat */
 .bk-at {
   position: relative;
-  width: min(var(--seat), 100%);
+  width: max-content;
+  min-width: min(var(--seat), 100%);
+  max-width: 100%;
 }
 
 /* the face over the plate's left end, the name and score past it */
@@ -290,8 +294,7 @@
   }
 
   .bk-seat.top {
-    width: min(
-      var(--seat),
+    --room: calc(
       100cqw - (var(--chip) + max(var(--cw) * 0.6, 28px) + 27px) * 2
     );
   }
@@ -326,13 +329,22 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
-/* the match won: a trophy past each plate */
+/* the match won: a trophy past each plate, over the face at the sides
+   (the hands above them gone), clear of the screen's edge however long
+   the name */
 .bk-at > .tb-trophy {
   position: absolute;
   top: 50%;
   left: calc(100% + 8px);
   translate: 0 -50%;
   font-size: calc(var(--plate) * 0.73);
+}
+
+.bk-seat:is(.left, .right) .bk-at > .tb-trophy {
+  top: auto;
+  bottom: calc(100% + var(--face) / 2 - var(--plate) / 2 + var(--ring));
+  left: calc(var(--face) / 2 - 6px);
+  translate: -50% 0;
 }
 
 /* a chip: the bid, the bidder's gold */
@@ -929,13 +941,15 @@
    in one row show a finger 19px each on a phone upright), none raised
    then, so none hides the row above, the ones you can't play dimmed */
 .bk-hand {
-  /* how far apart: as wide as the board, less the corners' buttons either
-     side (the site's, the table's ? ⋯ and the sheet above ⋯), which every
-     table keeps free, for a row's cards (--per of them in two, spread a
-     little wider) */
+  /* the corners' buttons either side (the site's, the table's ? ⋯ and the
+     sheet above ⋯), over the board's bottom corners on a wide screen
+     (table.css), under it upright */
+  --corners: calc(var(--t) * 3.32);
+  /* how far apart: as wide as the board, less the corners and a margin,
+     for a row's cards (--per of them in two, spread a little wider) */
   --step: min(
     var(--cw) * (0.72 + var(--rows) * 0.14),
-    (100cqw - var(--t) * 1.8 - var(--cw)) /
+    (100cqw - var(--corners) - var(--t) * 1.8 - var(--cw)) /
       max(var(--n) + (var(--per) - var(--n)) * var(--rows) - 1, 1)
   );
   grid-area: hand;
@@ -947,6 +961,12 @@
   /* a card's height with none in it (before a deal, after the last card),
      so nothing above moves */
   min-height: calc(var(--cw) * (1.6 + var(--rows) * 0.5));
+}
+
+@media (orientation: portrait) {
+  .bk-hand {
+    --corners: 0px;
+  }
 }
 
 .bk-table.rows .bk-hand {
