@@ -19,9 +19,9 @@ How each part works is in its code comments; this file holds the conventions, de
 
 ## Verify
 
-1. `npm run check`: the unit tests (vitest) and lint, prettier inside it, no errors.
+1. `npm run check`: the unit tests (vitest), lint (prettier inside it) and the production build, no errors. Only the build minifies the CSS, not the dev server the e2e runs against: a rule the minifier can't read fails Cloudflare's build and nothing else.
 2. End to end, the tests of what changed, on the Mac: `npx playwright test -g "<title>" --project desktop`, and `--project phone` for touch or Turkish, `--project upright` for a phone held upright (390×660, Safari's room on an iPhone; Batak's tests so far); the screenshots are compared only in Playwright's Linux image. After an intended visual change: `npm run test:e2e -- --update-snapshots -g "<title>"` runs those tests in the Linux image (`e2e/docker.sh`; the first run pulls ~1 GB), look at each new PNG in `e2e/*.e2e.js-snapshots/`, commit them (a change within the per-pixel tolerance keeps the old image; `=all` rewrites every one).
-3. The whole e2e suite runs on CI (`.github/workflows/test.yml`), on every push to main, the screenshots compared, and main deploys only once it's green (its last job). To see it before pushing: `npm run test:e2e`, about 4 minutes with the laptop otherwise idle; busy with anything else, its timing and screenshot tests fail.
+3. The whole e2e suite runs on CI (`.github/workflows/test.yml`), on every push to main, the screenshots compared, and main deploys only once it's green: its last job asks Cloudflare Pages to build, then waits for the site to serve that build (`/version.json`), red when Cloudflare's build fails (its check on the commit links the log), so GitHub emails the failure. To see it before pushing: `npm run test:e2e`, about 4 minutes with the laptop otherwise idle; busy with anything else, its timing and screenshot tests fail.
 4. A layout change, by eye: 1348×870, 1024×768, 820×1180, 844×390, 667×320 and 390×660 (a phone upright, as most are held), each in the lobby, mid-game, at a round's or game's end and watching without a seat, in English and Turkish.
 
 Done when check and the e2e of what changed are green, every layout change has been seen at each size and stage, its strings in Turkish too, and once pushed, CI's run is green (`gh run watch`).

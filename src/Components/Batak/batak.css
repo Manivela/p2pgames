@@ -409,7 +409,7 @@
 /* the frame wide enough for a row of nine: --cw 102px and up (the first
    rule's, or upright 13cqw and a height to match); ten, when Pass is
    gone, a little smaller (--n, Felt.jsx) */
-@container (min-width: 870px) and (min-height: 780px), (min-width: 790px) and (min-height: 920px) and (orientation: portrait) {
+@container ((min-width: 870px) and (min-height: 780px)) or ((min-width: 790px) and (min-height: 920px) and (orientation: portrait)) {
   .bk-bids {
     --chip: min(40px, (var(--cw) * 4 - 20px - (var(--n) - 1) * 6px) / var(--n));
     width: max-content;

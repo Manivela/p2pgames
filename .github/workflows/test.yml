@@ -44,11 +44,38 @@ jobs:
           path: test-results
 
   # Cloudflare Pages builds and deploys main: its own automatic deploys
-  # off (the project's Settings, Branch control), this deploy hook on
+  # off (the project's Settings, Branch control), this deploy hook on. The
+  # hook only starts a build, so the job waits for the site to serve one
+  # made after it, and fails (GitHub emailing whoever pushed) when
+  # Cloudflare's build does: its check on the commit, posted once it ends
   deploy:
     needs: [check, e2e]
     runs-on: ubuntu-latest
+    permissions:
+      checks: read
     steps:
-      - run: curl -fsS -X POST "$HOOK"
+      - run: |
+          asked=$(date -u +%s)
+          since=$(date -u +%FT%TZ)
+          curl -fsS -X POST "$HOOK"
+          # a build takes 30 s to a minute
+          for i in $(seq 60); do
+            sleep 10
+            build=$(curl -fsS "$SITE/version.json?$i" | jq -r '.build // 0' || true)
+            if [ "${build:-0}" -gt "${asked}000" ]; then
+              echo "live: build $build"
+              exit 0
+            fi
+            failed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=Cloudflare%20Pages" \
+              --jq "[.check_runs[] | select(.completed_at >= \"$since\" and .conclusion != \"success\")][0].details_url // empty" || true)
+            if [ -n "$failed" ]; then
+              echo "::error::Cloudflare's build failed: $failed"
+              exit 1
+            fi
+          done
+          echo "::error::the site still serves an older build 10 minutes on"
+          exit 1
         env:
           HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+          SITE: https://p2p.yunusgulcu.com
+          GH_TOKEN: ${{ github.token }}
