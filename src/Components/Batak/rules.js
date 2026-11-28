@@ -18,6 +18,26 @@ import { deal, suitOf, takes } from "../Cards/cards";
 // - The highest trump takes a trick, or with none, the highest of the suit
 //   led; whoever takes it leads the next. `score` says what a deal's worth.
 //
+// The reference, house rules differing from table to table: Turkish
+// Wikipedia's Batak (oyun), the singles game,
+// https://tr.wikipedia.org/wiki/Batak_(oyun) (read 2026-11). It decides:
+// the bidding from the dealer's right, counter-clockwise; at least 5 to
+// bid; everyone passing, the first to speak has to take it at 4 ("ihale (4
+// el alma zorunluluğu) ihaleye ilk giren kişiye"); a trump on the table
+// over-trumped while you can. Where it says nothing, or says otherwise,
+// this table's own choice, changed only for a source or as a setting:
+// - higher than the highest of the suit led on the table while you can
+//   (it asks only for the suit), and a trump when you can't follow (it
+//   says you may);
+// - no trump led till one's been played, unless it's all a hand has (it:
+//   never leading one, but with its A K Q in a row);
+// - the bidder leading (it doesn't say);
+// - a point a trick, the bid lost going down (it: 10 a trick bid and 1 an
+//   overtrick, -10 a trick bid going down); anyone else who takes none
+//   goes down too (it: they're "batmak");
+// - a match of `deals` deals (it doesn't say); none of its extras (el
+//   almaz, King, el iptal) or variants (eşli, gömmeli, kanlı).
+//
 // The state, the same in every page (Table: `turn`, `winners`, `score`):
 // - players: the seated ids; deals: the match's length, 0 endless (ending:
 //   ended in ⋯, the deal being played its last); round: the deal being
