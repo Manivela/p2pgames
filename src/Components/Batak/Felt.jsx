@@ -133,8 +133,8 @@ export function Bids({ state, names, onBid }) {
   );
 }
 
-// trumps named from four big suit cards, there for everyone while the
-// bidder picks, theirs to tap (`onPick`)
+// trumps named from four big suit cards, shown to the bidder alone, theirs
+// to tap (`onPick`) but under a ready check's plate
 export function Trumps({ onPick }) {
   return (
     <div className="bk-suits" role="group" aria-label={t("Trumps")}>

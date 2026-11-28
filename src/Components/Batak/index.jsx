@@ -102,8 +102,9 @@ const SHUFFLE_MS = 700;
 // slides to its taker (batak.css); a bot leads once it's gone (bot.js)
 const GATHER_MS = 1000;
 
-// The middle of the table: the bids while bidding and the trumps to name
-// (Felt.jsx), everyone's to see, yours to tap when it's your turn; the
+// The middle of the table: the bids while bidding (Felt.jsx), everyone's
+// to see, yours to tap when it's your turn; the trumps to name, only the
+// bidder's, the others seeing the felt bare and a "?" by the bid; the
 // trick on the table; at a deal's end the deck, the next deal's tap for its
 // players, and at the match's end who won it over a new match's deck. A
 // card played comes from its player; a trick taken lies 1 s, its taking
@@ -159,7 +160,7 @@ function Middle({ state, table, place, dealing, from }) {
       />
     );
   }
-  if (phase === "trump") {
+  if (phase === "trump" && yours) {
     return <Trumps onPick={asked ? (s) => act(trump(state, turn, s)) : null} />;
   }
   const taken = !trick.length && seen && lastTrick;

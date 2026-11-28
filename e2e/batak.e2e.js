@@ -538,6 +538,34 @@ test("a bid taken back by its bidder, till the next one speaks", async ({
   await expect(undo).toHaveCount(0);
 });
 
+test("trumps named by the bidder alone, the others shown a ? by the bid", async ({
+  browser,
+}, info) => {
+  const page = await withBots(browser, info);
+  // the bots slow to name theirs
+  await page.evaluate(() => sessionStorage.setItem("botPace", "60000"));
+  const won = (bidder) =>
+    page.evaluate((bidder) => {
+      const g = window.batak.get();
+      window.batak.set({
+        ...g,
+        phase: "trump",
+        bids: [0, 0, 0, 0].with(bidder, 5),
+        bidder,
+        contract: 5,
+        trump: null,
+        turn: bidder,
+        back: null,
+        last: { n: g.last.n + 1, kind: "bid", seat: bidder, bid: 5 },
+      });
+    }, bidder);
+  await won(1);
+  await expect(page.locator('[data-seat="1"] .bk-trumps')).toHaveText("?");
+  await expect(page.locator(".bk-suits")).toHaveCount(0);
+  await won(0);
+  await expect(page.locator(".bk-suits button:enabled")).toHaveCount(4);
+});
+
 // a phone held upright: the bids up the frame from Pass at the bottom, in
 // two lines of five side by side where the middle's too short for one
 // (batak.css), every chip inside the frame and taking its own tap
