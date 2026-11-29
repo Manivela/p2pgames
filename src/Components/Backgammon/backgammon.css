@@ -502,8 +502,8 @@
   position: absolute;
   left: calc(var(--p) * var(--x));
   top: calc(var(--p) * var(--y));
-  width: calc(var(--p) * var(--w));
-  height: calc(var(--p) * var(--h));
+  width: max(var(--p) * var(--w), 44px);
+  height: max(var(--p) * var(--h), 44px);
   padding: 0;
   border-radius: calc(var(--p) * 0.3);
   background: none;

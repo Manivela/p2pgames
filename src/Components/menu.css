@@ -13,13 +13,13 @@
 .site-menu {
   position: fixed;
   z-index: 200;
-  left: calc(var(--t, 57px) * 0.14);
-  bottom: calc(var(--t, 57px) * 0.92);
+  left: var(--edge);
+  bottom: var(--strip);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(340px, calc(100vw - 16px));
-  max-height: calc(100dvh - var(--t, 57px) * 0.92 - 8px);
+  width: min(340px, calc(100vw - var(--edge) * 2));
+  max-height: calc(100dvh - var(--strip) - var(--edge));
   overflow-y: auto;
   padding: 12px;
   border-radius: 14px;
@@ -30,7 +30,7 @@
 
 /* a page with no table keeps the buttons top left: under them */
 #root:not(:has(.fit, .tb-fit)) .site-menu {
-  top: calc(var(--t, 28.6px) * 0.14 + 48px);
+  top: calc(var(--edge) + 48px);
   bottom: auto;
 }
 
@@ -64,7 +64,7 @@
 .site-menu input.find {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: 44px;
   padding: 0 12px 0 36px;
   border-radius: 10px;
   background: #f1f1ee
@@ -83,8 +83,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
-  gap: 4px;
-  max-height: min(284px, 50dvh);
+  gap: 8px;
+  max-height: min(292px, 50dvh);
   margin: -4px -6px;
   padding: 4px 6px;
   overflow-y: auto;
@@ -159,7 +159,8 @@
   align-items: center;
   gap: 6px;
   max-width: 50%;
-  height: 38px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 10px;
   background: #f1f1ee;
@@ -208,9 +209,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 12px 0 5px;
-  border-radius: 16px;
+  height: 44px;
+  padding: 0 12px 0 10px;
+  border-radius: 22px;
   background: #f1f1ee;
   font-size: 14px;
   font-weight: 700;
@@ -241,9 +242,9 @@
 .site-menu button.rename {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: 0 -8px 0 -4px;
+  width: 44px;
+  height: 44px;
+  margin: 0 -12px 0 -6px;
   padding: 0;
   border-radius: 50%;
   background: none;
@@ -268,9 +269,9 @@
 
 .site-menu .here input {
   width: 160px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 13px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
   font-size: 14px;
   font-weight: 700;
 }
@@ -289,7 +290,10 @@
   font-size: 12px;
 }
 
+/* a link's tap grows past its text, to 44px tall, laying out as before */
 .site-menu footer a:not(.bmc-btn) {
+  margin: -14px -5px;
+  padding: 14px 5px;
   color: inherit;
   text-decoration: underline;
 }
@@ -300,7 +304,7 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 44px;
   padding: 0 12px;
   border-radius: 10px;
   background: #ff5f5f;
@@ -323,6 +327,6 @@
 /* a phone upright: the screen's width, wide enough for Backgammon */
 @media (max-width: 500px) {
   .site-menu {
-    width: calc(100vw - 16px);
+    width: calc(100vw - var(--edge) * 2);
   }
 }

@@ -89,7 +89,7 @@ html:has(.fit) {
   align-items: flex-start;
   gap: calc(var(--t) * 0.2);
   min-height: 0;
-  padding: calc(var(--t) * 0.12) 0 calc(var(--t) * 0.45);
+  padding: calc(var(--t) * 0.12) 0 calc(var(--t) * 0.85);
 }
 
 /* the site's menu and fullscreen buttons (index.css) go in the corner left
@@ -97,10 +97,11 @@ html:has(.fit) {
    the table menu in the right one */
 .foot > .corner-room {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: calc(var(--t) * 1.38);
-  height: calc(var(--t) * 0.64);
+  /* --edge from the screen's edge, the foot's own padding taken off */
+  left: calc(var(--edge) - var(--t) * 0.14);
+  bottom: calc(var(--edge) - var(--t) * 0.14);
+  width: calc(var(--btn) * 2 + 8px);
+  height: var(--btn);
 }
 
 /* the score sheet and the table menu, in the corner under your pile (out
@@ -109,18 +110,30 @@ html:has(.fit) {
   position: relative;
 }
 
+/* the piles either side of the rack up a little, clear of the corner buttons
+   (44px, so the score sheet's button reaches up beside the right one) */
+.foot > .discardPile {
+  margin-top: calc(var(--t) * -0.4);
+}
+
 .foot > .controls {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  /* --edge from the screen's, as the corner on the left (the foot's own
+     padding taken off) */
+  right: calc(var(--edge) - var(--t) * 0.14);
+  bottom: calc(var(--edge) - var(--t) * 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: calc(var(--t) * 0.1);
 }
 
+/* at the column's left edge, so Take (right of the pile below it) clears the
+   indicator turned beside it */
 .left > .draw {
-  align-self: center;
+  align-self: flex-start;
+  /* its count inside the screen's edge */
+  margin-left: calc(var(--t) * 0.2);
   margin-block: auto;
 }
 
@@ -1088,12 +1101,12 @@ html:has(.fit) {
 /* the table's buttons, dark see-through pills as every table's (index.css) */
 .board button:not(:where(.menu, .dialog, .layer) button, :where(.avatar)),
 .scores > summary {
-  height: calc(var(--t) * 0.7);
+  height: max(var(--t) * 0.7, 44px);
   padding: 0 calc(var(--t) * 0.3);
 }
 
 .side button {
-  height: calc(var(--t) * 0.8);
+  height: max(var(--t) * 0.8, 44px);
   padding: 0 calc(var(--t) * 0.4);
   font-size: calc(var(--t) * 0.34);
 }
@@ -1117,7 +1130,7 @@ html:has(.fit) {
    tight against the pill's end */
 .side .pick select {
   min-width: 0;
-  height: calc(var(--t) * 0.8);
+  height: max(var(--t) * 0.8, 44px);
   padding: 0 calc(var(--t) * 0.58) 0 calc(var(--t) * 0.3);
   border: none;
   border-radius: 999px;
@@ -1139,7 +1152,7 @@ html:has(.fit) {
 
 .side .pick button {
   flex: none;
-  width: calc(var(--t) * 0.8);
+  width: max(var(--t) * 0.8, 44px);
   padding: 0;
   font-size: calc(var(--t) * 0.45);
 }
@@ -1164,6 +1177,27 @@ html:has(.fit) {
    row neither runs off narrow screens nor shifts once you sit */
 .seat .badges button {
   margin: 0 0.3em 0 0;
+}
+
+/* a free seat's Sit and bot stay small under its name, a tap reaching 44px
+   tall above them (the lobby's middle lies over what's below) and as wide,
+   the two 14px apart so neither's reach covers the other's */
+.board .playerName button {
+  position: relative;
+  /* the reach is the button and its 7px each side: 44 wide and tall
+     however small the tiles (a phone upright) */
+  min-width: 30px;
+  min-height: 16px;
+}
+
+.board .playerName button::after {
+  content: "";
+  position: absolute;
+  inset: -28px -7px 0;
+}
+
+.seat .badges button:not(:last-child) {
+  margin-right: 14px;
 }
 
 /* Take (Al) and Call! (İşlek!) over the pile left of your rack (Rack.jsx),
@@ -1250,6 +1284,12 @@ html:has(.fit) {
 .table-menu > .dots {
   width: calc(var(--t) * 0.7);
   padding: 0;
+  /* the glyph fills the button as the corner's icons do (half of it) */
+  font-size: calc(var(--btn) * 0.62);
+}
+
+#root:has(.fit) .corner .help-toggle {
+  font-size: calc(var(--btn) * 0.5);
 }
 
 /* a newer version to reload for (in the menu) */
@@ -1429,25 +1469,235 @@ html:has(.fit) {
   background: #2e7d32;
 }
 
-/* there's no room for 13 tiles across a phone held upright: over every
-   layer of the table (the piles' counts, the flights), under its ⋯ menu */
+/* a phone held upright (Board.jsx's UPRIGHT): 13 tiles don't fit across, so
+   the two rows of the rack run on as one, nine tiles to a line, three lines; the
+   two piles sit over its ends (the name tab between them) and the buttons
+   in one row along the top, as Batak's. Tiles as wide as the screen allows (a
+   finger's width), the draw pile in the middle with the melds, never aside */
 @media (orientation: portrait) and (max-width: 600px) {
-  .fit::after {
-    content: attr(data-rotate);
-    position: absolute;
-    inset: 0;
-    z-index: 39;
+  .foot {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 calc(var(--t) * 0.3);
+    padding-top: 0;
+    /* the buttons' places are the table's (.fit), not the foot's */
+    position: static;
+  }
+
+  /* more seats than a line holds go on a second */
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .others {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: calc(var(--t) * 0.3);
+  }
+
+  /* the strip the buttons keep, along the top */
+  .head {
+    padding-top: calc(var(--strip) - var(--t) * 0.14);
+  }
+
+  .foot > .corner-room {
+    top: var(--edge);
+    bottom: auto;
+    left: var(--edge);
+  }
+
+  .foot > .rack {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .foot > .discardPile {
+    grid-row: 1;
+    margin-top: 0;
+    /* room for the name tab above the rack, by the piles' feet */
+    margin-bottom: calc(var(--t) * 0.1);
+  }
+
+  /* the piles' counts and dashes inside the screen's edge */
+  .foot > .discardPile {
+    margin-inline: var(--edge);
+  }
+
+  .foot > .discardPile:first-child {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .foot > .rack ~ .discardPile {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  /* both rows as one run of slots, three lines of them */
+  .rack {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--t));
+    grid-auto-rows: calc(var(--t) * 1.72);
+    justify-content: center;
+    align-items: end;
+    /* a ledge under each line */
+    background:
+      repeating-linear-gradient(
+        #0000 0 calc(var(--t) * 1.55),
+        #6f4321 calc(var(--t) * 1.55) calc(var(--t) * 1.72)
+      ),
+      var(--grain), linear-gradient(#c99560, #9b6536);
+  }
+
+  .rack > .top,
+  .rack > .bottom {
+    display: contents;
+  }
+
+  .rack > .top > *,
+  .rack > .bottom > * {
+    margin-bottom: calc(var(--t) * 0.17);
+  }
+
+  /* the buttons: the site's two on the left, kept a place by the foot
+     (Board.jsx), the table's on the right, in the one row */
+  .foot > .controls {
+    position: fixed;
+    right: var(--edge);
+    top: var(--edge);
+    bottom: auto;
+    flex-direction: row-reverse;
+    gap: 8px;
+  }
+
+  #root:has(.fit) .corner .help-toggle {
+    top: var(--edge);
+    bottom: auto;
+    right: calc(var(--edge) + var(--btn) + 8px);
+  }
+
+  /* beside the scores too, once there are some */
+  #root:has(.fit .controls .scores) .corner .help-toggle {
+    right: calc(var(--edge) + (var(--btn) + 8px) * 2);
+  }
+
+  /* Take narrower than a finger, its tile and a short word */
+  .board .discardPile :is(.catch, .take) {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  /* a free seat's Sit and bot, 44px showing as the other tables' (Table's
+     .tb-sit and .tb-bot): a white pill and a round button, 8px apart */
+  .board .playerName button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .board .playerName button::after {
+    display: none;
+  }
+
+  .board .playerName button[aria-label] {
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 26px;
+  }
+
+  /* side by side, centred under the name; the empty piles between seats
+     go while a seat is free (nothing's been thrown), so the pairs have the
+     room */
+  .board .playerName button,
+  .seat .badges button:not(:last-child) {
+    margin: 0;
+  }
+
+  /* your tab: its name and the pair on one centre line */
+  .rack > .playerName {
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 2rem;
-    text-align: center;
-    font-size: 1.6rem;
-    color: #fff;
+    gap: 8px;
+    padding-block: 4px;
   }
-  /* full screen too, until it is (Board.jsx) */
-  :root:not(:fullscreen) .fit[data-rotate-full]::after {
-    content: attr(data-rotate-full);
+
+  .rack > .playerName .badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seat .badges:has(button) {
+    display: flex;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  /* a free seat as wide as its pair, so they don't run into each other */
+  .seat:has(.badges button) {
+    min-width: 104px;
+  }
+
+  .others:has(.badges button) {
+    gap: 8px;
+  }
+
+  .others:has(.badges button) .discardPile.small.empty {
+    display: none;
+  }
+
+  /* room for them under the seats (the badges hang out of the row) */
+  .head:has(.badges button) {
+    padding-bottom: calc(var(--t) * 0.24 + 8px + 44px);
+  }
+
+  /* the round's hands rise from the rack over the table at every count
+     (as five or more do, above): the rack is too short for them */
+  .rack > .hands {
+    inset: auto 0 0;
+    justify-content: flex-end;
+    gap: calc(var(--t) * 0.06);
+    padding: calc(var(--t) * 0.14);
+    border-radius: calc(var(--t) * 0.2);
+    background: rgba(45, 22, 6, 0.94);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  .rack:has(> .hands) {
+    background: none;
+    box-shadow: none;
+  }
+
+  /* the piles are over where the hands are */
+  .foot:has(> .rack > .hands) > .discardPile {
+    visibility: hidden;
+  }
+
+  .rack:has(> .hands)::after,
+  .rack:has(> .hands) > :is(.top, .bottom, .playerName) {
+    visibility: hidden;
+  }
+
+  /* a hand's rows trimmed to their tiles, run on as one in as many lines
+     as let the tiles be biggest (--hand-t, --per: Rack.jsx's Hands) */
+  .rack > .hands {
+    --hand-t: 12px;
+    --per: 14;
+  }
+
+  .fit .hand .tiles {
+    --t: var(--hand-t);
+    zoom: 1;
+    display: flex;
+    flex-wrap: wrap;
+    width: calc(var(--per) * var(--hand-t) + 1px);
+    gap: calc(var(--hand-t) * 0.08) 0;
+  }
+
+  .fit .hand .half {
+    display: contents;
   }
 }
 

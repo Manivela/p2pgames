@@ -93,9 +93,10 @@
    it's yours and a pointer's on it */
 .fr-col {
   position: absolute;
-  left: calc(var(--u) * (var(--x) + 0.2));
+  /* never under 44px wide, the extra either side of its cell */
+  left: calc(var(--u) * (var(--x) + 0.2) - (max(var(--u), 44px) - var(--u)) / 2);
   top: 0;
-  width: var(--u);
+  width: max(var(--u), 44px);
   height: 100%;
   padding: 0;
   border: 0;

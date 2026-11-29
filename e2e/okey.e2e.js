@@ -217,7 +217,7 @@ test("before you sit, everything fits", async ({ page }) => {
 // under an example of two groups of four and a claim on the discard, and
 // at the round's end under a long last turn; and with every line it can
 // show at once (two claims, your takes, a wrong call), risen into the
-// corner the three others leave free, not shrunk
+// corner the three others leave free, shrunk only a little
 for (const [width, height] of [
   [800, 290],
   [915, 330],
@@ -250,7 +250,11 @@ for (const [width, height] of [
     });
     await expect(page.locator(".round small:visible")).toHaveCount(3);
     const side = page.locator(".side");
-    expect(await side.evaluate((e) => e.style.zoom)).toBe("");
+    // risen, and shrunk only a little: the piles stand 0.4 tile higher, clear
+    // of the 44px buttons in the corners
+    expect(
+      Number((await side.evaluate((e) => e.style.zoom)) || 1),
+    ).toBeGreaterThan(0.8);
     expect(await side.evaluate((e) => e.style.marginTop)).toMatch(/^-/);
     expect(await table(page, "sideClear")).toBeGreaterThanOrEqual(0);
     expect(await table(page, "check")).toEqual({ overlaps: [], offscreen: [] });

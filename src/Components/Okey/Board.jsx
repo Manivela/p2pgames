@@ -1,6 +1,14 @@
-import { Fragment, useContext, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { toast } from "react-hot-toast";
 import { OkeyContext } from "./OkeyContext";
+import { UPRIGHT } from "./constants";
 import Rack, { DiscardPile, Seat } from "./Rack";
 import Slot from "./Slot";
 import Tile, { SLOP } from "./Tile";
@@ -28,6 +36,18 @@ import ReadyCheck from "../ReadyCheck";
 // the deal.
 // It's set on the page, so the tiles that fly or are dragged (outside the
 // table) and the site's corner buttons (index.css) match.
+const SIDE = 124;
+// upright, the table's height in tiles: the seats, the row of piles and
+// buttons, the three lines of the rack, and the middle
+const UP_ROWS = 12;
+const UP_STRIP = 68;
+const upright = () => matchMedia(UPRIGHT).matches;
+const useUpright = () =>
+  useSyncExternalStore((on) => {
+    const q = matchMedia(UPRIGHT);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, upright);
 function useTileSize(across, deal) {
   const ref = useRef(null);
   // the share of that size the table keeps this deal (Melds), all of it
@@ -53,12 +73,28 @@ function useTileSize(across, deal) {
       );
       const sides = parseFloat(paddingLeft) + parseFloat(paddingRight);
       const top = (head.firstElementChild.offsetWidth + sides) / t || 0;
-      const width = fit.clientWidth / Math.max(across, top);
+      // each side keeps room for the corner buttons at their least, two
+      // 44px ones with 12px and 8px round them (index.css, --pair), where
+      // 1.9 tiles of it is less
+      const rack = across - 3.8;
+      // upright: a row of the rack wraps in two, and the seats along the
+      // top scale to the width (Board.jsx's .head zoom, rack.css)
+      const up = upright();
+      const width = up
+        ? fit.clientWidth / (Math.ceil((rack * 2) / 3) + 1)
+        : Math.min(
+            fit.clientWidth / Math.max(across, top),
+            (fit.clientWidth - SIDE * 2) / rack,
+          );
       // whole pixels, and never one more than now: measured at the size it
       // sets, a crowded top can call for a pixel more and then one less,
       // and the table would settle either way; more room grows it by two
       const size = Math.floor(
-        Math.min(width, fit.clientHeight / 7.7, 70) * keep.current.share,
+        Math.min(
+          width,
+          up ? (fit.clientHeight - UP_STRIP) / UP_ROWS : fit.clientHeight / 7.7,
+          70,
+        ) * keep.current.share,
       );
       // only when it changes: measured every render, not repainted
       if (size !== t && (exact === true || size !== t + 1)) {
@@ -101,10 +137,11 @@ function useTileSize(across, deal) {
 // left, where phones keep it, until the next deal.
 function usePileAside(deal) {
   const ref = useRef(null);
+  const up = useUpright();
   const [small, setSmall] = useState(false);
   // the deal whose table filled up
   const [fullIn, setFullIn] = useState(null);
-  const aside = small || fullIn === deal;
+  const aside = !up && (small || fullIn === deal);
   useLayoutEffect(() => {
     const table = ref.current;
     const check = () => {
@@ -458,19 +495,7 @@ function Board() {
   const [lasso, pick] = useTablePick();
   const { hints } = useKeyHints();
   return (
-    <div
-      className="fit"
-      ref={fit}
-      data-rotate={t("Turn your phone sideways to play")}
-      // where the site has a fullscreen button (root.jsx: not iPhone Safari)
-      data-rotate-full={
-        document.fullscreenEnabled
-          ? t(
-              "Turn your phone sideways to play, and go full screen for a better experience",
-            )
-          : undefined
-      }
-    >
+    <div className="fit" ref={fit}>
       <div
         // the keys' keycaps hidden from the table menu
         className={hints ? "board" : "board no-keys"}

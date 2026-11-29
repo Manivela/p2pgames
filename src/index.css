@@ -1,6 +1,14 @@
 html {
   box-sizing: border-box;
   color-scheme: only light; /* see index.html */
+  /* The corner buttons, as big as the table's tile sets them, never under
+     Apple's 44pt touch target, never nearer the screen's edge than 12px,
+     8px apart (their Human Interface Guidelines). Everything that makes
+     room for them goes by these (--t is the table's, set on this element) */
+  --btn: max(var(--t, 57px) * 0.64, 44px);
+  --edge: max(var(--t, 57px) * 0.14, 12px);
+  --strip: calc(var(--edge) * 2 + var(--btn));
+  --pair: calc(var(--edge) * 2 + var(--btn) * 2 + 8px);
 }
 *,
 *:before,
@@ -114,22 +122,22 @@ form[action$="destroy"] button {
 .corner {
   position: fixed;
   z-index: 201;
-  top: calc(var(--t, 28.6px) * 0.14);
-  left: calc(var(--t, 28.6px) * 0.14);
+  top: var(--edge);
+  left: var(--edge);
   display: flex;
-  gap: calc(var(--t, 57px) * 0.14);
+  gap: 8px;
 }
 
 /* at the Okey table, in the corner left of your rack it keeps for them
    (Board.jsx measures it), so the top is all players */
 #root:has(.fit) .corner {
-  top: var(--corner-top, calc(var(--t, 28.6px) * 0.14));
-  left: var(--corner-left, calc(var(--t, 28.6px) * 0.14));
+  top: var(--corner-top, var(--edge));
+  left: var(--corner-left, var(--edge));
 }
 
 .corner button {
-  width: calc(var(--t, 57px) * 0.7);
-  height: calc(var(--t, 57px) * 0.7);
+  width: max(var(--t, 57px) * 0.7, 44px);
+  height: max(var(--t, 57px) * 0.7, 44px);
   display: grid;
   place-items: center;
   padding: 0;
@@ -149,13 +157,13 @@ form[action$="destroy"] button {
    buttons are dark see-through pills, those in the corners circles, a
    little smaller: two side by side fit beside Okey's rack on a phone */
 #root:has(.fit, .tb-fit) .corner {
-  gap: calc(var(--t) * 0.1);
+  gap: 8px;
 }
 
 #root:has(.fit, .tb-fit) .corner .help-toggle {
   position: fixed;
-  right: calc(var(--t) * 0.88);
-  bottom: calc(var(--t) * 0.14);
+  right: calc(var(--edge) + var(--btn) + 8px);
+  bottom: var(--edge);
 }
 
 /* (not a bot's avatar as Sit: it stays an avatar) */
@@ -179,8 +187,8 @@ form[action$="destroy"] button {
 #root:has(.fit, .tb-fit) .corner button,
 .tb-menu > .dots,
 .foot > .controls :is(summary, .dots) {
-  width: calc(var(--t) * 0.64);
-  height: calc(var(--t) * 0.64);
+  width: var(--btn);
+  height: var(--btn);
   padding: 0;
 }
 

@@ -1,4 +1,11 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import Slot from "./Slot";
 import Tile, { TileFace } from "./Tile";
 import "./rack.css";
@@ -27,7 +34,7 @@ import {
   rowOf,
   seatAt,
 } from "./okey";
-import { seatColors } from "./constants";
+import { seatColors, UPRIGHT } from "./constants";
 import TeaGlass from "../TeaGlass";
 import { initial } from "../botName";
 
@@ -273,7 +280,8 @@ function Rack({ player, hands }) {
   return (
     <div
       className={`rack ${turn ? "turn" : ""} ${preview ? "holding" : ""}`}
-      style={{ "--row": width }}
+      // --cols: a row wrapped in two on a phone upright (rack.css)
+      style={{ "--row": width, "--cols": Math.ceil((width * 2) / 3) }}
       data-seat={player}
     >
       {turn && <Timer okeyState={okeyState} />}
@@ -344,8 +352,60 @@ export function Seat({ player }) {
 function Hands({ players }) {
   const { okeyState, myHand } = useContext(OkeyContext);
   const round = okeyState.round - 1;
+  const used = (player, from) => {
+    const n = rowOf(okeyState, player);
+    return (
+      myHand(player)
+        .slice(from, from + n)
+        .findLastIndex(Boolean) + 1
+    );
+  };
+  const slots = Math.max(
+    ...players.map((p) => used(p, 0) + used(p, rowOf(okeyState, p))),
+  );
+  // A phone upright lays the hands out by what room they have: from the side
+  // column's foot down to the rack's, the tiles as big as fit when a hand
+  // runs on in one, two or three lines (--hand-t, --per: tiles to a line)
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const fit = () => {
+      if (!matchMedia(UPRIGHT).matches) return;
+      const rack = el.parentElement.getBoundingClientRect();
+      const side = el.closest(".board").querySelector(".side");
+      const t = parseFloat(
+        document.documentElement.style.getPropertyValue("--t"),
+      );
+      const n = el.children.length || 1;
+      const score = el.querySelector(".score")?.offsetWidth ?? 0;
+      // beside a hand's avatar and score, inside its and the list's padding
+      const wide = el.clientWidth - t * 1.3 - score;
+      const high =
+        rack.bottom -
+        (side?.getBoundingClientRect().bottom ?? rack.top) -
+        8 -
+        t * 0.28 -
+        n * t * 0.12 -
+        (n - 1) * t * 0.06;
+      let best = { size: 0 };
+      for (const lines of [1, 2, 3]) {
+        const per = Math.ceil(slots / lines);
+        const size = Math.min(
+          t,
+          wide / (per + 0.3),
+          high / (n * (lines * 1.39 + (lines - 1) * 0.08)),
+        );
+        if (size > best.size) best = { size, per };
+      }
+      el.style.setProperty("--hand-t", `${Math.floor(best.size)}px`);
+      el.style.setProperty("--per", best.per);
+    };
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  });
   return (
-    <div className="hands">
+    <div className="hands" ref={ref}>
       {players.map((player) => {
         const hand = myHand(player);
         if (!hand.some(Boolean)) return null;
@@ -465,7 +525,7 @@ export function DiscardPile({ player, small }) {
   return (
     <div
       ref={pileRef}
-      className={`discardPile ${small ? "small" : ""}`}
+      className={`discardPile ${small ? "small" : ""} ${pile.length ? "" : "empty"}`}
       data-pile={player}
       onClick={(e) => canPeek && !e.target.closest("button") && setPeek(!peek)}
     >

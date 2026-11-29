@@ -53,11 +53,11 @@ export default defineConfig({
       },
     },
     // a phone held upright, as most are, the browser's bars taking their
-    // share of the screen: Batak's table so far, whose bids are laid out
+    // share of the screen: Batak and Okey so far, laid out
     // for it
     {
       name: "upright",
-      testMatch: "batak.e2e.js",
+      testMatch: ["batak.e2e.js", "okey-upright.e2e.js"],
       use: {
         viewport: { width: 390, height: 660 },
         hasTouch: true,

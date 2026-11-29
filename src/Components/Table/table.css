@@ -24,7 +24,7 @@ html:has(.tb-fit) {
    at every table (index.css) */
 #root:has(.tb-fit) .corner {
   top: auto;
-  bottom: calc(var(--t) * 0.14);
+  bottom: var(--edge);
 }
 
 .tb-fit {
@@ -34,7 +34,7 @@ html:has(.tb-fit) {
   height: 100%;
   display: grid;
   /* the players, the board, and room for ? and ⋯ in the corner */
-  grid-template-columns: auto minmax(0, 1fr) calc(var(--t) * 1.66);
+  grid-template-columns: auto minmax(0, 1fr) var(--pair);
   color: #fff;
   /* two quick taps on the felt knock (knock.js): never zoom */
   touch-action: manipulation;
@@ -59,9 +59,9 @@ html:has(.tb-fit) {
   min-width: 190px;
   max-width: max(
     min(260px, 26vw),
-    100cqw - (100cqh - 16px) * var(--board-aspect, 2) - var(--t) * 1.66 - 24px
+    100cqw - (100cqh - 16px) * var(--board-aspect, 2) - var(--pair) - 24px
   );
-  padding: 8px 0 calc(var(--t) * 0.92) 8px;
+  padding: 8px 0 var(--strip) 8px;
   font-size: 16px;
 }
 
@@ -70,7 +70,7 @@ html:has(.tb-fit) {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 36px;
+  height: 48px;
   padding: 0 12px 0 6px;
   border: 2px solid transparent;
   border-radius: 18px;
@@ -129,10 +129,12 @@ html:has(.tb-fit) {
 
 /* white with green, as every Sit at the Okey table (rack.css) */
 .tb-sit {
-  height: 28px;
+  flex: none;
+  height: 44px;
+  min-width: 44px;
   padding: 0 14px;
   border: none;
-  border-radius: 14px;
+  border-radius: 22px;
   background: #fff;
   color: #1b5e20;
   font-size: 15px;
@@ -142,13 +144,14 @@ html:has(.tb-fit) {
 /* a bot for the seat, beside its Sit */
 .tb-bot {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.18);
-  font-size: 15px;
+  /* the robot fills the circle, a little air round it */
+  font-size: 26px;
   line-height: 1;
 }
 
@@ -168,8 +171,8 @@ html:has(.tb-fit) {
    Okey table (TableMenu.jsx) */
 .tb-menu {
   position: fixed;
-  right: calc(var(--t) * 0.14);
-  bottom: calc(var(--t) * 0.14);
+  right: var(--edge);
+  bottom: var(--edge);
   z-index: 40;
 }
 
@@ -246,7 +249,7 @@ html:has(.tb-fit) {
 @media (orientation: portrait) {
   .tb-fit.around {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) calc(var(--t) * 0.92);
+    grid-template-rows: minmax(0, 1fr) var(--strip);
   }
 
   .tb-fit.around .tb-wrap {
@@ -274,7 +277,7 @@ html:has(.tb-fit) {
 @media (orientation: portrait) {
   .tb-fit {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) calc(var(--t) * 0.92);
+    grid-template-rows: auto minmax(0, 1fr) var(--strip);
   }
 
   .tb-head {
@@ -297,6 +300,20 @@ html:has(.tb-fit) {
 
   .tb-plate {
     flex: 1 1 0;
+    gap: 4px;
+    padding-right: 8px;
+  }
+
+  /* a Sit and a bot, 44px each, in half the width */
+  .tb-sit {
+    padding: 0 8px;
+  }
+}
+
+/* narrower still, an empty seat's score (always 0) makes room for them */
+@media (orientation: portrait) and (max-width: 357px) {
+  .tb-plate:has(.tb-sit) .tb-points {
+    display: none;
   }
 }
 
@@ -309,8 +326,8 @@ html:has(.tb-fit) {
 
   .tb-plate {
     gap: 4px;
-    height: 32px;
-    padding-right: 6px;
+    height: 48px;
+    padding-right: 10px;
   }
 
   .tb-mark {
@@ -320,12 +337,6 @@ html:has(.tb-fit) {
 
   .tb-sit {
     padding: 0 7px;
-    font-size: 13px;
-  }
-
-  .tb-bot {
-    width: 24px;
-    height: 24px;
     font-size: 13px;
   }
 }
@@ -394,19 +405,28 @@ html:has(.tb-fit) {
   }
 }
 
-/* a match's score sheet (ScoreSheet.jsx): its button a circle above ⋯,
-   as Okey's sits, its sheet opening above it */
+/* a match's score sheet (ScoreSheet.jsx): its button a circle in the row
+   of ? and ⋯, left of them, its sheet opening above it */
 .tb-scores {
   position: fixed;
-  right: calc(var(--t) * 0.14);
-  bottom: calc(var(--t) * 0.88);
+  right: calc(var(--edge) + (var(--btn) + 8px) * 2);
+  bottom: var(--edge);
   z-index: 40;
 }
 
 .tb-scores .scores > summary {
-  width: calc(var(--t) * 0.64);
-  height: calc(var(--t) * 0.64);
+  width: var(--btn);
+  height: var(--btn);
   padding: 0;
+}
+
+/* its sheet over the screen's right side, not its button's: the button is
+   mid-row now, and a sheet right of it would run off the left of a phone */
+.tb-scores .scores .sheet {
+  position: fixed;
+  right: var(--edge);
+  bottom: var(--strip);
+  max-width: calc(100vw - var(--edge) * 2);
 }
 
 /* its keycap inside the screen's edge */

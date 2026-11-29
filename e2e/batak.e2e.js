@@ -566,10 +566,10 @@ test("trumps named by the bidder alone, the others shown a ? by the bid", async 
   await expect(page.locator(".bk-suits button:enabled")).toHaveCount(4);
 });
 
-// a phone held upright: the bids up the frame from Pass at the bottom, in
-// two lines of five side by side where the middle's too short for one
-// (batak.css), every chip inside the frame and taking its own tap
-test("upright on a phone: the bids up the frame from Pass, each its own tap", async ({
+// a phone held upright: the bids in two lines of five, Pass first, then 5 to
+// 8, and 9 to 13 under them (batak.css), every chip inside the frame and
+// taking its own tap
+test("upright on a phone: the bids in two lines from Pass, each its own tap", async ({
   browser,
 }, info) => {
   test.skip(info.project.name !== "upright", "a phone held upright");
@@ -605,17 +605,17 @@ test("upright on a phone: the bids up the frame from Pass, each its own tap", as
     expect(r.x + r.width).toBeLessThanOrEqual(frame.x + frame.width);
     expect(r.y + r.height).toBeLessThanOrEqual(frame.y + frame.height);
   }
-  // Pass at the bottom, 5 to 8 above it, 9 to 13 up the line beside it,
+  // Pass first, 5 to 8 along its line, 9 to 13 on the next, under Pass,
   // well apart
   const [p, five, eight, nine, thirteen] = await Promise.all(
     [pass, chip(5), chip(8), chip(9), chip(13)].map((l) => l.boundingBox()),
   );
-  expect(five.y).toBeLessThan(p.y);
-  expect(eight.y).toBeLessThan(five.y);
-  expect(Math.abs(five.x - p.x)).toBeLessThan(1);
-  expect(Math.abs(nine.y - p.y)).toBeLessThan(1);
-  expect(Math.abs(thirteen.y - eight.y)).toBeLessThan(1);
-  expect(nine.x - (p.x + p.width)).toBeGreaterThan(p.width / 2);
+  expect(Math.abs(five.y - p.y)).toBeLessThan(1);
+  expect(Math.abs(eight.y - p.y)).toBeLessThan(1);
+  expect(five.x - (p.x + p.width)).toBeGreaterThanOrEqual(7);
+  expect(nine.y).toBeGreaterThan(p.y + p.height);
+  expect(Math.abs(nine.x - p.x)).toBeLessThan(1);
+  expect(Math.abs(thirteen.y - nine.y)).toBeLessThan(1);
   // each takes its own tap
   await chip(7).click();
   await expect.poll(async () => (await game(page)).bids[0]).toBe(7);

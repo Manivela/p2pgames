@@ -211,6 +211,39 @@
   border-radius: calc(var(--plate) / 2);
 }
 
+/* an empty seat's Sit and bot are 44px tall (table.css): its plate that high */
+.bk-at .tb-plate:has(.tb-sit) {
+  gap: 2px;
+  height: 48px;
+  padding-left: calc(var(--face) + 1px);
+  padding-right: 4px;
+  border-radius: 24px;
+}
+
+.bk-at .tb-sit {
+  padding: 0 8px;
+}
+
+/* narrow, the score of an empty seat is left out (table.css): its plate no
+   wider than what's left, not held open at the seat's width for it */
+@media (orientation: portrait) and (max-width: 360px) {
+  .bk-seat:has(.tb-sit),
+  .bk-seat .bk-at:has(.tb-sit) {
+    min-width: 0;
+  }
+
+  /* the bot's circle as near the plate's end as the sides' are */
+  .bk-at .tb-plate:has(.tb-sit) {
+    padding-right: 0;
+  }
+
+  /* the sides' plates are too narrow for it up to here (table.css hides it
+     up to 357px wide, where the shared tables' plates have the room) */
+  .bk-at .tb-plate:has(.tb-sit) .tb-points {
+    display: none;
+  }
+}
+
 .bk-at .tb-mark {
   position: absolute;
   left: -6px;
@@ -293,10 +326,17 @@
     font-size: calc(var(--chip) * 0.5);
   }
 
-  .bk-seat.top {
+  /* yours too: its bidder's chip is above it here (.bk-by), so its plate
+     (Sit and a bot, 44px each, in the lobby) may be as wide as the top's */
+  .bk-seat:is(.top, .me) {
     --room: calc(
       100cqw - (var(--chip) + max(var(--cw) * 0.6, 28px) + 27px) * 2
     );
+  }
+
+  /* an empty one has no bidder's chip beside it: nearly all the width */
+  .bk-seat:is(.top, .me):has(.tb-sit) {
+    --room: calc(100cqw - 32px);
   }
 
   .bk-seat.me .bk-by {
@@ -422,6 +462,7 @@
 
 @container (max-height: 560px) {
   .bk-bids {
+    --chip: 44px;
     --said: calc(var(--chip) * 0.55);
     gap: 8px 6px;
     width: calc(var(--chip) * 4 + 18px);
@@ -434,41 +475,40 @@
   }
 }
 
-/* a phone upright: the frame as tall as the line needs (--line), in the
-   middle less your undo's room above your plate (.bk-by, --room); short
-   of that, two lines of five side by side (the * 10000 a step: past a
-   hair short, five's height), and shorter still, as many as it takes.
-   The chips as far from its top as its bottom, the frame centred unless
-   that leaves the undo too little room (--lift). */
+/* a phone upright: the bids in two rows of five, Pass first, the frame
+   round them as wide and as tall as that needs, in the middle less your
+   undo's room above your plate (.bk-by, --room), the frame centred unless
+   that leaves the undo too little room (--lift). The frame is left out
+   where the chips wouldn't fit inside it (a narrow or a short screen). */
 @container (max-width: 600px) and (orientation: portrait) {
   .bk-middle:has(> .bk-bids) {
+    --chip: 44px;
+    /* the space between the chips, across and down: what the width has
+       over the five chips, the frame's 28px and 16px either side, shared
+       by the four gaps; 10px on the narrowest phone, 20px at most */
+    --gap: clamp(10px, (100cqw - var(--chip) * 5 - 28px - 32px) / 4, 20px);
     --room: calc(100% - 40px);
-    --line: calc(var(--chip) * 10 + 78px);
-    --fh: min(
-      var(--room),
-      max(
-        var(--chip) * 5 + 48px,
-        var(--line) - max(0px, var(--line) - var(--room)) * 10000
-      )
-    );
+    --fh: min(var(--room), calc(var(--chip) * 2 + var(--gap) + 40px));
     --lift: max(0px, 40px - (100% - var(--fh)) / 2);
   }
 
+  .bk-middle:has(> .bk-bids) .bk-frame {
+    width: calc(var(--chip) * 5 + var(--gap) * 4 + 28px);
+  }
+
   .bk-bids {
+    --chip: 44px;
     --said: calc(var(--chip) * 0.55);
     position: absolute;
     left: 50%;
     top: calc(50% - var(--lift));
-    flex-flow: column-reverse wrap;
-    justify-content: flex-start;
+    flex-flow: row wrap;
+    justify-content: center;
     align-content: center;
-    /* two lines (or three, the shortest) well apart, for a tap to land on
-       the chip meant */
-    gap: 6px calc(var(--chip) * 0.75);
-    width: calc(var(--cw) * 4 - 12px);
-    height: calc(var(--fh) - 16px);
-    /* room above for a face on the top chip's corner, as much below */
-    padding: 4px 0;
+    /* well apart, for a tap to land on the chip meant */
+    gap: var(--gap);
+    width: calc(var(--chip) * 5 + var(--gap) * 4);
+    height: auto;
     translate: -50% -50%;
   }
 
@@ -477,6 +517,25 @@
     width: var(--chip);
     height: var(--chip);
     font-size: calc(var(--chip) * 0.28);
+  }
+}
+
+/* 284px wide for the chips and 8px either side */
+@container (max-width: 300px) and (orientation: portrait) {
+  .bk-middle:has(> .bk-bids) .bk-frame {
+    display: none;
+  }
+}
+
+/* 138px tall for the two rows, and the undo's 40px above; the chips
+   centred in what lies between the seats then, no frame to keep clear */
+@container (max-height: 460px) and (orientation: portrait) {
+  .bk-middle:has(> .bk-bids) {
+    --lift: 0px;
+  }
+
+  .bk-middle:has(> .bk-bids) .bk-frame {
+    display: none;
   }
 }
 
@@ -503,8 +562,11 @@
     translate: none;
   }
 
+  /* the faces on Pass (up to every seat) lie over each other by two
+     fifths: any more hides their letters, any less and the pile reaches
+     past the chip's left across the frame */
   .bk-said .tb-face + .tb-face {
-    margin-left: calc(var(--said) * -0.3);
+    margin-left: calc(var(--said) * -0.4);
   }
 }
 
@@ -944,7 +1006,7 @@
   /* the corners' buttons either side (the site's, the table's ? ⋯ and the
      sheet above ⋯), over the board's bottom corners on a wide screen
      (table.css), under it upright */
-  --corners: calc(var(--t) * 3.32);
+  --corners: calc(var(--pair) * 2 + var(--btn) + 8px);
   /* how far apart: as wide as the board, less the corners and a margin,
      for a row's cards (--per of them in two, spread a little wider) */
   --step: min(
@@ -992,17 +1054,15 @@
   margin-left: calc((var(--step) - var(--cw)) * (1 - var(--rows)));
 }
 
-/* a phone upright: left of the sheet's button, the only one beside it
-   (the corners' others under it), the cards as far apart as that lets
-   them */
+/* a phone upright: the whole width, the corners' buttons all in the row
+   under it, the cards as far apart as that lets them */
 @container (max-width: 600px) and (orientation: portrait) {
   .bk-hand {
     --step: min(
       var(--cw),
-      (100cqw - var(--t) - 20px - var(--cw)) / max(var(--per) - 1, 1)
+      (100cqw - 20px - var(--cw)) / max(var(--per) - 1, 1)
     );
     flex-wrap: wrap;
-    padding-right: var(--t);
   }
 }
 

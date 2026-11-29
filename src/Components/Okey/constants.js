@@ -22,3 +22,7 @@ export const seatColors = {
   7: "#3949ab",
   8: "#546e7a",
 };
+
+// a phone held upright (rack.css has the same query): the rack in three lines
+// of nine, the piles over it and the buttons in a row along the top
+export const UPRIGHT = "(orientation: portrait) and (max-width: 600px)";
