@@ -281,7 +281,12 @@ function Rack({ player, hands }) {
     <div
       className={`rack ${turn ? "turn" : ""} ${preview ? "holding" : ""}`}
       // --cols: a row wrapped in two on a phone upright (rack.css)
-      style={{ "--row": width, "--cols": Math.ceil((width * 2) / 3) }}
+      style={{
+        "--row": width,
+        "--cols": Math.ceil((width * 2) / 3),
+        // the cells over the slots at the end of the last line
+        "--spare": Math.ceil((width * 2) / 3) * 3 - width * 2 + 1,
+      }}
       data-seat={player}
     >
       {turn && <Timer okeyState={okeyState} />}

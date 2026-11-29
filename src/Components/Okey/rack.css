@@ -1553,6 +1553,13 @@ html:has(.fit) {
     display: contents;
   }
 
+  /* the last slot reaches over the cells the 26 leave empty on the last
+     line, so a tile let go at the end of the rack lands in it */
+  .rack > .bottom > :last-child {
+    grid-column: span var(--spare);
+    width: auto;
+  }
+
   .rack > .top > *,
   .rack > .bottom > * {
     margin-bottom: calc(var(--t) * 0.17);

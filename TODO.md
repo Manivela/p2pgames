@@ -90,3 +90,10 @@ Two-player board games can sit at the shared table (`Table/`), as Backgammon, Ch
 - **Yacht.** Five dice, rolled up to three times a turn, scored in a card of categories. Its own name, not Yahtzee's (a trademark). It can roll Backgammon's dice.
 - **Dominoes.** Tiles laid end to end, matching numbers, for two to four players. To settle: which game (block, draw, or one scored by the ends, like All Fives), partners at four as in Okey's eşli, and what it takes from the Okey table (tiles in a rack, the seats round a table).
 - **Word tiles.** A crossword game: letter tiles laid on a grid to make words, scored by letter and square. To settle: its own board and letter values (not a trademarked game's), which word list checks a word in English and in Turkish, and whether a word is checked when it's played or only when another player challenges it.
+
+## Flaky tests
+
+Both failed once on CI's push of 5840da9 (the 44px taps and Okey upright), unrelated to it, and passed on rerunning the failed jobs; the second also in two full runs in Docker here. A red run emails whoever pushed and blocks the deploy, so a rerun each time isn't a fix.
+
+- **A bot catches a tile thrown that fits the table** (`src/Components/Okey/bot.test.js`). It counts how often `bot.catchTile` catches in 500 tries and expects 0.3 ± 0.06; CI got 0.366, and a run here failed once before. If the catch is random, 0.06 is only about 3 standard deviations of 500 tries (0.02 each), so a run in a few hundred fails by chance alone, and more often if the tries aren't independent. Seed it, or count over more tries and widen the margin.
+- **Tic-tac-toe: a reload shows the sheet as it is, no ink being drawn** (`e2e/tictactoe.e2e.js`, the phone project). Timed out at 30 s on `locator.click: Target page, context or browser has been closed` in shard 1 while 152 others passed. Not looked into: see whether the click (`cell(o, 0)`) waits on a turn that hasn't synced yet, or the second page's reload races the first's move, and wait for what the click needs (the way the line above it polls for the turn) rather than for time.

@@ -97,3 +97,29 @@ test("upright: eight at a table fit, the seats on two lines", async ({
   expect(await table(page, "check")).toEqual(FITS);
   await expect(page).toHaveScreenshot("eight.png");
 });
+
+// 26 slots in three lines of nine leave a cell empty at the end of the rack:
+// a tile let go there lands in the last slot, which reaches over it
+test("upright: a tile let go at the very end of the rack lands in the last slot", async ({
+  page,
+}, info) => {
+  upright(info);
+  await sitDown(page);
+  await table(page, "start", 4);
+  const rack = page.locator(".rack:not(.mini)").first();
+  const hand = () =>
+    page.evaluate(() => window.okey.get().players[0].hand.map((t) => t?.id));
+  const [tile] = await hand();
+  const from = await rack.locator(".top > *").nth(0).boundingBox();
+  const last = await rack.locator(".bottom > *").nth(12).boundingBox();
+  // the right half of the last slot: the empty cell's
+  const x = last.x + last.width - 10;
+  const y = last.y + last.height / 2;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 8 });
+  await page.waitForTimeout(100);
+  await page.mouse.move(x, y + 1);
+  await page.mouse.up();
+  await expect.poll(async () => (await hand())[25]).toBe(tile);
+});
