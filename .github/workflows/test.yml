@@ -7,6 +7,8 @@ name: test
 on:
   push:
     branches: [main]
+    # a push touching only the TODO list changes nothing the site runs
+    paths-ignore: [TODO.md]
   workflow_dispatch:
 
 # a newer push stops the run before it: the deploy hook builds main as it
