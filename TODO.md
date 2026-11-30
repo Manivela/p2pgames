@@ -92,6 +92,10 @@ Two-player board games can sit at the shared table (`Table/`), as Backgammon, Ch
 - **Dominoes.** Tiles laid end to end, matching numbers, for two to four players. To settle: which game (block, draw, or one scored by the ends, like All Fives), partners at four as in Okey's eşli, and what it takes from the Okey table (tiles in a rack, the seats round a table).
 - **Word tiles.** A crossword game: letter tiles laid on a grid to make words, scored by letter and square. To settle: its own board and letter values (not a trademarked game's), which word list checks a word in English and in Turkish, and whether a word is checked when it's played or only when another player challenges it.
 
+## Site
+
+- **The login page.** "The login page looks very ugly compared to the rest of the app now." It's a bare name field and Go on Bootstrap's defaults (`routes/Login.jsx`, a `.centered` div), while every table has the felt, the tiles and the round dark buttons. To settle: what it shows besides the name (the room it leads to, the games), and that it looks like the tables.
+
 ## Flaky tests
 
 Both failed once on CI's push of 5840da9 (the 44px taps and Okey upright), unrelated to it, and passed on rerunning the failed jobs; the second also in two full runs in Docker here. A red run emails whoever pushed and blocks the deploy, so a rerun each time isn't a fix.
