@@ -571,7 +571,7 @@ export function DiscardPile({ player, small }) {
       />
       {take && (
         <button
-          className="take"
+          className={take.cancel ? "take cancel" : "take"}
           onClick={(e) => {
             // or Space, meant to call, would press it again
             e.currentTarget.blur();

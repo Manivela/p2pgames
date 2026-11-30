@@ -14,7 +14,7 @@ import {
   partner,
 } from "./okey";
 import { colorOf, isOkey, okeyStandsFor, rankOf } from "./melds";
-import { colorMap, seatColors, symbols } from "./constants";
+import { colorMap, seatColors, symbols, UPRIGHT } from "./constants";
 import Tile, { TileFace, lastTurn, markOf } from "./Tile";
 import { t } from "../../i18n";
 import { useSharedSummary } from "../Stats/store";
@@ -204,16 +204,19 @@ export function RoundInfo() {
   return (
     <h3 className="round">
       {/* a game of one hand is just that hand */}
-      {rounds.length > 1 && (
-        <>
-          {t(`Round ${round}/${rounds.length}`)}
-          <small className="name">{t(rounds[round - 1].name)}</small>
-        </>
-      )}
-      {/* what opens the round, until everyone has */}
-      {melds &&
-        gameState === "play" &&
-        !players.every((p) => opened?.[p.id]) && <Example melds={melds} />}
+      {/* upright, these three sit between the buttons along the top */}
+      <span className="what">
+        {rounds.length > 1 && (
+          <>
+            <span className="num">{t(`Round ${round}/${rounds.length}`)}</span>
+            <small className="name">{t(rounds[round - 1].name)}</small>
+          </>
+        )}
+        {/* what opens the round, until everyone has */}
+        {melds &&
+          gameState === "play" &&
+          !players.every((p) => opened?.[p.id]) && <Example melds={melds} />}
+      </span>
       {/* Americano: your out-of-turn takes this round, of the most allowed */}
       {gameState === "play" && okeyState.takes?.[me] > 0 && (
         <small className="takes">
@@ -278,10 +281,18 @@ export function LastTurn() {
 
 // how far the melds shrink to fit before the table tries its tiles smaller,
 // a twentieth at a time, at most a fifth
-const CROWDED = 0.75;
+// the share of its size (Melds' --fit) below which the table's own tiles
+// give way: a phone upright's melds are bigger to start with
+const CROWDED = 0.5;
+const CROWDED_UP = 0.75;
 
 // the melds on the table, and under them while the draw pile is in the
 // middle (Board.jsx)
+// the band's melds don't all show: too tall, or one (a run of 13) too wide
+// for a phone's, which can't wrap it
+const overflows = (el) =>
+  el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
+
 export function Melds({ underPile }) {
   const { okeyState, me, selected, openHand, layMelds } =
     useContext(OkeyContext);
@@ -313,7 +324,7 @@ export function Melds({ underPile }) {
     const shrink = () => {
       let scale = 1;
       el.style.setProperty("--fit", scale);
-      while (el.scrollHeight > el.clientHeight && scale > 0.3) {
+      while (overflows(el) && scale > 0.3) {
         scale -= 0.05;
         el.style.setProperty("--fit", scale);
       }
@@ -330,8 +341,7 @@ export function Melds({ underPile }) {
         if (shrink() === scale) hint.hidden = false;
       }
       // still too many: a finger scrolls the band (rack.css)
-      el.style.touchAction =
-        el.scrollHeight > el.clientHeight ? "pan-y pinch-zoom" : "";
+      el.style.touchAction = overflows(el) ? "pan-y pinch-zoom" : "";
       return scale;
     };
     // Shrunk past a quarter, the melds may come out bigger with the table's
@@ -364,7 +374,12 @@ export function Melds({ underPile }) {
         g.trying = null;
         if (g.done) return;
       }
-      if (scale >= CROWDED || g.share <= 0.8) return;
+      if (
+        scale >= (matchMedia(UPRIGHT).matches ? CROWDED_UP : CROWDED) ||
+        g.share <= 0.8
+      ) {
+        return;
+      }
       g.meld = meld();
       g.trying = Math.round((g.share - 0.05) * 100) / 100;
       share(g.trying);

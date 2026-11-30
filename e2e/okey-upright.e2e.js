@@ -62,7 +62,9 @@ test("upright: in play, with melds, and once the round is over", async ({
       parseFloat(document.documentElement.style.getPropertyValue("--t")),
     );
   expect(await tile()).toBeGreaterThanOrEqual(35);
-  await expect(page.locator(".discardPile .take")).toBeVisible();
+  // Take is dragged instead, and no El aç button: picked tiles go on the melds
+  await expect(page.locator(".discardPile .take").first()).toBeHidden();
+  await expect(page.locator("button[aria-pressed]")).toHaveCount(0);
   expect(await table(page, "check")).toEqual(FITS);
   await tapsAre44(page);
   await expect(page).toHaveScreenshot("turn.png");
@@ -122,4 +124,27 @@ test("upright: a tile let go at the very end of the rack lands in the last slot"
   await page.mouse.move(x, y + 1);
   await page.mouse.up();
   await expect.poll(async () => (await hand())[25]).toBe(tile);
+});
+
+// the melds of every length (a run of 13 is wider than the band at full
+// size and can't wrap): all shrink to show whole, none cut off at a side
+test("upright: melds of every length show whole, the widest run too", async ({
+  page,
+}, info) => {
+  upright(info);
+  await sitDown(page);
+  await table(page, "start", 4);
+  await table(page, "toMyTurn");
+  await table(page, "varied", 3);
+  // the tiles settle into place, as the animation ends
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".meld")].every((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth;
+        }),
+      ),
+    )
+    .toBe(true);
 });

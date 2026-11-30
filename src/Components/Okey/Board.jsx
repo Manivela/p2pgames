@@ -19,9 +19,9 @@ import TableMenu from "./TableMenu";
 import { Lobby } from "./GameSettings";
 import { useMoves } from "./moves";
 import * as okey from "./okey";
-import { ended, freeSlot, isElden, pileOut, rowOf, tableSeats } from "./okey";
+import { ended, freeSlot, pileOut, rowOf, tableSeats } from "./okey";
 import { useKeyHints } from "../../hooks/useStore";
-import { useEscape, useKey } from "../../hooks/useKey";
+import { useKey } from "../../hooks/useKey";
 import { useKnockTaps } from "../knock";
 import { GlassDefs } from "../TeaGlass";
 import ReadyCheck from "../ReadyCheck";
@@ -281,22 +281,7 @@ function DrawPile() {
 // the next round, a new game once it's over (Reset, New Game mid-game and
 // ending a game whose pile ran out live in the table menu)
 function NextStep() {
-  const {
-    okeyState,
-    me,
-    together,
-    check,
-    act,
-    selected,
-    picking,
-    startPicking,
-    openHand,
-    openAll,
-    layMelds,
-    unselectAll,
-  } = useContext(OkeyContext);
-  // Escape lets El aç go, as a tap on the felt does
-  useEscape(picking && unselectAll);
+  const { okeyState, me, together, check, act } = useContext(OkeyContext);
   // a ready check (⋯): no next step till it's over, its Ready on the felt
   // (Board); the lobby's settings stay, its Start refused meanwhile
   if (check.open && okeyState.gameState !== "start") return null;
@@ -312,39 +297,9 @@ function NextStep() {
           </button>
         );
       }
-      // El aç, all hand long: pressed once, it picks what it would lay down
-      // (the opening, then the sets and runs on your rack; pairs only by
-      // hand) and a tap on your rack picks a whole group; pressed again, it
-      // lays the picked tiles or, none picked, the opening it finds
-      const opened = okeyState.opened[me];
-      const lay = opened ? layMelds : openHand;
-      return (
-        me &&
-        !isElden(okeyState) && (
-          <button
-            aria-pressed={picking}
-            onClick={
-              !picking
-                ? startPicking
-                : selected.length || opened
-                  ? lay
-                  : openAll
-            }
-          >
-            {t(
-              !picking
-                ? opened
-                  ? "Lay melds"
-                  : "Open your hand"
-                : selected.length
-                  ? "Open picked"
-                  : opened
-                    ? "Lay melds"
-                    : "Find and open",
-            )}
-          </button>
-        )
-      );
+      // no button for opening: picked tiles are dragged onto the melds
+      // (Melds), a discard onto the rack, the pile tapped to take it
+      return null;
     }
     // pressed by every player while the room waits for everyone (together)
     case "roundEnd":

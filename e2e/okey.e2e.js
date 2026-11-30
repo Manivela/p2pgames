@@ -30,11 +30,8 @@ const SHUFFLE = /^(Shuffle and play on|Karıştır, devam et)$/;
 const END = /^(End the round|Eli bitir)$/;
 const NEW_GAME = /^(New Game|Yeni oyun)$/;
 const REDEAL = /^(Deal this round again|Bu eli yeniden dağıt)$/;
-const OPEN = /^(Open your hand|El aç)$/;
 const UPDATE = /^(Update to the new version|Yeni sürüme geç)$/;
 const SOUND = /^(Sound|Ses)$/;
-const FIND = /^(Find and open|Bul ve aç)$/;
-const LAY = /^(Lay melds|Per aç)$/;
 const FREE = (name) => new RegExp(`^(Free seat|Yeri boşalt): ${name}$`);
 const STAND = /^(Stand|Kalk)$/;
 const LEAVE = /^(Leave the round|Elden çekil)$/;
@@ -208,6 +205,15 @@ for (const [stage, setUp] of Object.entries(stages)) {
 // a table crowded with melds, which must stay clear of your name
 test("before you sit, everything fits", async ({ page }) => {
   await sitDown(page, { sit: false });
+  // once the table's sized itself (useTileSize's --t): measured the frame
+  // it comes in, as a loaded CI machine can, it lies in a heap
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.style.getPropertyValue("--t"),
+      ),
+    )
+    .not.toBe("");
   expect(await table(page, "check")).toEqual({ overlaps: [], offscreen: [] });
 });
 
@@ -239,7 +245,6 @@ for (const [width, height] of [
     );
     await table(page, "claim", 2);
     await expect(page.locator(".round .claims")).toBeVisible();
-    await expect(page.getByRole("button", { name: OPEN })).toBeVisible();
     expect(await table(page, "sideClear")).toBeGreaterThanOrEqual(0);
     expect(await table(page, "check")).toEqual({ overlaps: [], offscreen: [] });
     await table(page, "claim", 3);
@@ -373,12 +378,12 @@ test("Space calls the latest discard", async ({ page }, info) => {
     ? key.toBeVisible()
     : key.toBeHidden());
   // and doesn't press the button last tapped as well
-  const elAc = page.locator("button[aria-pressed]");
-  await elAc.focus();
+  const dots = page.locator(".table-menu .dots");
+  await dots.focus();
   await page.keyboard.press("Space");
   await expect(page.locator(".foot .catch")).toHaveCount(0);
   expect((await state(page)).players[0].caught).toEqual([top]);
-  await expect(elAc).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".table-menu .menu")).toHaveCount(0);
 });
 
 // a wrong call costs no points: everyone reads it beside the round, the
@@ -460,7 +465,7 @@ test("D draws from the middle pile; the menu hides the keys' keycaps, off at fir
   await expect(key).toHaveCount(0);
 });
 
-// Escape closes what opened last: ⋯, El aç's picking, the stats before
+// Escape closes what opened last: ⋯, the stats before
 // the site menu they opened from; Tab held shows the scores, as in many
 // games
 test("Escape closes what's open, the last first; Tab held shows the scores", async ({
@@ -472,18 +477,15 @@ test("Escape closes what's open, the last first; Tab held shows the scores", asy
   await page.getByRole("button", { name: MENU }).click();
   await page.keyboard.press("Escape");
   await expect(page.locator(".table-menu .menu")).toHaveCount(0);
-  const elAc = page.locator("button[aria-pressed]");
-  await elAc.click();
-  await expect(elAc).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("Escape");
-  await expect(elAc).toHaveAttribute("aria-pressed", "false");
+  const dots = page.locator(".table-menu .dots");
+  await dots.focus();
   // from a button pressed too, not moving the focus
   const scores = page.locator(".scores");
   await page.keyboard.down("Tab");
   await expect(scores).toHaveAttribute("open", "");
   await page.keyboard.up("Tab");
   await expect(scores).not.toHaveAttribute("open");
-  await expect(elAc).toBeFocused();
+  await expect(dots).toBeFocused();
   await page.getByRole("button", { name: SITE_MENU }).click();
   await page
     .getByRole("button", { name: /^(Your stats|İstatistiklerin)$/ })
@@ -592,16 +594,6 @@ test("a draw waiting the others' time is undone by dragging it off the rack", as
   await drag(page, slot(page, a).locator(".tile"), slot(page, b));
   await expect(slot(page, b)).toHaveClass(/ghost/);
   await expect(slot(page, a)).not.toHaveClass(/ghost/);
-  // El aç's second press waits too: nothing, not even a "Draw a tile first"
-  const elAc = page.locator("button[aria-pressed]");
-  await elAc.click();
-  await expect(elAc).toHaveAttribute("aria-pressed", "true");
-  await elAc.click();
-  await expect(elAc).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("[role=status]")).toHaveCount(0);
-  const { x, y } = await felt(page);
-  await page.mouse.click(x, y);
-  await expect(elAc).toHaveAttribute("aria-pressed", "false");
   // on the felt, the middle pile, a meld, or back on its pile
   const offRack = [
     await felt(page),
@@ -626,6 +618,26 @@ test("a draw waiting the others' time is undone by dragging it off the rack", as
   await page.waitForTimeout(500);
   expect((await state(page)).drawn).toBeFalsy();
   expect((await handIds(page))[b]).toBeNull();
+});
+
+// melds of every length (a run of 13 can't wrap): all shrink to show whole
+test("melds of every length show whole, a run of 13 too", async ({
+  page,
+}, info) => {
+  anySize(info);
+  await sitDown(page);
+  await stages.play(page);
+  await table(page, "varied", 3);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".meld")].every((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth;
+        }),
+      ),
+    )
+    .toBe(true);
 });
 
 test("on a wide screen the melds wrap about four to a row, as on a phone", async ({
@@ -830,76 +842,6 @@ test("dragging picked tiles onto the table opens the hand", async ({
   await expect(page.locator(".rack .tile.selected")).toHaveCount(0);
 });
 
-test("El aç: it picks what it would open, a tap picks a whole group, and it stays to lay more", async ({
-  page,
-}, info) => {
-  anySize(info);
-  await page.clock.install();
-  await sitDown(page);
-  await table(page, "start", 4);
-  await table(page, "toMyTurn");
-  const picked = () =>
-    page
-      .locator(".rack .tile.selected")
-      .evaluateAll((els) => els.map((e) => e.dataset.tileId).sort());
-  const kut = ["black7-0", "blue7-0", "red7-0"];
-  await page.getByRole("button", { name: OPEN }).click();
-  await expect.poll(picked).toEqual(kut);
-  // my first row is one group, end to end
-  await slot(page, 5).locator(".tile").click();
-  await expect(page.locator(".rack .tile.selected")).toHaveCount(13);
-  await slot(page, 5).locator(".tile").click();
-  await expect(page.locator(".rack .tile.selected")).toHaveCount(0);
-  await page.getByRole("button", { name: FIND }).click();
-  await expect.poll(async () => (await state(page)).melds.length).toBe(1);
-  expect((await state(page)).melds[0].tiles.map((t) => t.id).sort()).toEqual(
-    kut,
-  );
-  await expect(page.getByRole("button", { name: LAY })).toBeVisible();
-  // left pressed with nothing touched, it goes back to normal
-  const elAc = page.locator("button[aria-pressed]");
-  await elAc.click();
-  await expect(elAc).toHaveAttribute("aria-pressed", "true");
-  await page.clock.fastForward(20000);
-  await expect(elAc).toHaveAttribute("aria-pressed", "false");
-  await expect(elAc).toHaveText(LAY);
-  await expect(page.locator(".rack .tile.selected")).toHaveCount(0);
-  // and a tap on the felt lets it go at once
-  await elAc.click();
-  await expect(elAc).toHaveAttribute("aria-pressed", "true");
-  const { x, y } = await felt(page);
-  await page.mouse.click(x, y);
-  await expect(elAc).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator(".rack .tile.selected")).toHaveCount(0);
-});
-
-test("101: once opened, El aç picks the runs on the rack and lays them", async ({
-  page,
-}, info) => {
-  anySize(info);
-  await sitDown(page);
-  await table(page, "start", 4, "101");
-  await table(page, "toMyTurn");
-  await table(page, "runFirst");
-  const run = ["red3-1", "red4-1", "red5-1"];
-  await page.getByRole("button", { name: LAY }).click();
-  for (const id of run) {
-    await expect(page.locator(`.rack [data-tile-id="${id}"]`)).toHaveClass(
-      /selected/,
-    );
-  }
-  await page
-    .getByRole("button", { name: /^(Open picked|Seçilenleri aç)$/ })
-    .click();
-  await expect
-    .poll(async () =>
-      (await state(page)).melds.map((m) => m.tiles.map((t) => t.id).join()),
-    )
-    .toContain(run.join());
-});
-
-// an okey held over a seri's right half shows where it would go, as the
-// tile it would stand for, and goes there when dropped
 test("an okey shows where it would go, and goes on the end it's dropped on", async ({
   page,
 }) => {

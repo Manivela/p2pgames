@@ -232,6 +232,58 @@ export function crowd(n = 8) {
   window.okey.set({ ...s, melds: [...s.melds, ...runs] });
 }
 
+// one run of n tiles, 1 up in a colour: the longest a table sees, wider than
+// a phone's band at the melds' full size
+export function longRun(n = 13, color = "blue") {
+  const s = window.okey.get();
+  const tiles = Array.from({ length: n }, (_, k) => ({
+    ...okey.tiles.find((t) => t.id === `${color}${k + 1}-0`),
+    source: "table",
+    hidden: false,
+  }));
+  window.okey.set({
+    ...s,
+    melds: [...s.melds, { type: "seri", owner: 2, tiles }],
+  });
+}
+
+// the first n of a table's worth of melds of every length (a set of 3 up to a
+// run of 13, the widest), as played tables have them: the 4-tile runs of
+// `crowd` alone let an overflow by width go unseen
+const VARIED = [
+  ["seri", 13, "blue", 1, 0],
+  ["kut", 3, 7, 1],
+  ["seri", 4, "red", 2, 0],
+  ["seri", 9, "black", 3, 1],
+  ["kut", 4, 11, 0],
+  ["seri", 5, "yellow", 8, 1],
+  ["seri", 3, "red", 9, 1],
+  ["seri", 7, "blue", 5, 1],
+  ["kut", 3, 2, 1],
+  ["seri", 6, "black", 1, 0],
+  ["seri", 11, "yellow", 2, 0],
+  ["kut", 4, 5, 0],
+  ["seri", 4, "blue", 10, 0],
+  ["seri", 8, "red", 5, 1],
+];
+const COLOURS = ["red", "blue", "black", "yellow"];
+export function varied(n = 8) {
+  const s = window.okey.get();
+  const tile = (id) => ({
+    ...okey.tiles.find((t) => t.id === id),
+    source: "table",
+    hidden: false,
+  });
+  const melds = VARIED.slice(0, n).map(([type, len, a, b, copy], i) => {
+    const ids =
+      type === "seri"
+        ? Array.from({ length: len }, (_, k) => `${a}${b + k}-${copy}`)
+        : COLOURS.slice(0, len).map((c) => `${c}${a}-${b}`);
+    return { type, owner: (i % 4) + 1, tiles: ids.map(tile) };
+  });
+  window.okey.set({ ...s, melds: [...s.melds, ...melds] });
+}
+
 const SEL = [
   ".foot > .rack",
   ".seat",

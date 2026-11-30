@@ -89,7 +89,7 @@ html:has(.fit) {
   align-items: flex-start;
   gap: calc(var(--t) * 0.2);
   min-height: 0;
-  padding: calc(var(--t) * 0.12) 0 calc(var(--t) * 0.85);
+  padding: calc(var(--t) * 0.12) 0 calc(var(--t) * 0.3);
 }
 
 /* the site's menu and fullscreen buttons (index.css) go in the corner left
@@ -108,12 +108,6 @@ html:has(.fit) {
    of the row: they'd widen it); they open upwards */
 .foot {
   position: relative;
-}
-
-/* the piles either side of the rack up a little, clear of the corner buttons
-   (44px, so the score sheet's button reaches up beside the right one) */
-.foot > .discardPile {
-  margin-top: calc(var(--t) * -0.4);
 }
 
 .foot > .controls {
@@ -237,7 +231,7 @@ html:has(.fit) {
     inset 0 3px 6px rgba(0, 0, 0, 0.25);
 }
 
-/* the draw pile as a stack, its count on a badge, the indicator turned */
+/* the draw pile as a stack, its count on a badge, the indicator beside it */
 .draw {
   position: relative;
   display: flex;
@@ -251,10 +245,6 @@ html:has(.fit) {
     4px 4px 0 #d8c69c,
     6px 6px 0 #c8b483,
     8px 10px 14px rgba(0, 0, 0, 0.45);
-}
-
-.draw .indicator {
-  rotate: 6deg;
 }
 
 /* the tile thrown to finish, on top of the pile */
@@ -274,10 +264,6 @@ html:has(.fit) {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.discardPile.small .slot {
-  zoom: 0.8;
 }
 
 /* along the top the count hangs under the tile, on the felt: on its corner,
@@ -586,7 +572,8 @@ html:has(.fit) {
 
 .rack > .playerName .tilesLeft {
   top: 50%;
-  right: calc(100% + var(--r) + var(--t) * 0.08);
+  /* up against the tab */
+  right: calc(100% + var(--r) * 0.5);
   translate: 0 -50%;
   font-size: calc(var(--t) * 0.24);
 }
@@ -784,6 +771,10 @@ html:has(.fit) {
   --side-width: calc(var(--t) * 4);
 }
 
+.round .what {
+  display: contents;
+}
+
 .round .example {
   --t: var(--small-t);
   display: flex;
@@ -804,7 +795,7 @@ html:has(.fit) {
    discard pile, so its tiles (--tiles, in --groups: Example) shrink till
    they fit the column in one */
 @media (max-height: 500px) {
-  .round:is(:has(> .example), :has(+ .moves)) > .name {
+  .round:is(:has(.example), :has(+ .moves)) .name {
     display: none;
   }
 
@@ -887,7 +878,7 @@ html:has(.fit) {
    wide screen they wrap as on a phone, about four to a row, the band's
    sides still taking dropped tiles */
 .melds {
-  --side: max(0px, calc((100% - var(--t) * 10.5) / 2));
+  --side: max(0px, calc((100% - var(--t) * 17.5 * var(--mz, 1)) / 2));
   padding-inline: var(--side);
   align-self: stretch;
   flex: 1;
@@ -909,7 +900,8 @@ html:has(.fit) {
   display: flex;
   /* squeezed for a ghost, its tiles stay in the middle of its row */
   align-items: center;
-  zoom: calc(0.6 * var(--fit, 1) * var(--squeeze, 1));
+  /* as big as the rack's tiles (--mz), shrunk (--fit) only till they all show */
+  zoom: calc(var(--mz, 1) * var(--fit, 1) * var(--squeeze, 1));
   padding: 4px;
   border-radius: 4px;
   background-color: rgba(0, 0, 0, 0.2);
@@ -1204,15 +1196,19 @@ html:has(.fit) {
    side by side: Take's right edge on the pile's and Call! past it, each
    staying put as the other comes and goes */
 .board .discardPile :is(.catch, .take) {
-  --mini-t: calc(var(--t) * 0.36);
+  /* its tile big, the word under it */
+  --mini-t: calc(var(--t) * 0.72);
   position: absolute;
   z-index: 5;
-  /* clear of the pile's count, close under the draw pile when it's aside */
-  bottom: calc(100% + var(--t) * 0.15);
+  /* tucked against the pile's top */
+  bottom: calc(100% + 2px);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: calc(var(--t) * 0.08);
-  padding: 0 calc(var(--t) * 0.1);
+  justify-content: center;
+  gap: 6px;
+  height: auto;
+  padding: 4px calc(var(--t) * 0.12);
   border-radius: calc(var(--t) * 0.12);
   font-size: calc(var(--t) * 0.27);
   white-space: nowrap;
@@ -1229,6 +1225,34 @@ html:has(.fit) {
 /* locked after wrong calls (okey.catchDiscard): pressed, it says why */
 .board .discardPile .catch.locked {
   opacity: 0.5;
+}
+
+/* a phone on its side: a smaller tile, the draw pile is close above */
+@media (min-height: 341px) and (max-height: 420px) {
+  .board .discardPile :is(.catch, .take) {
+    --mini-t: calc(var(--t) * 0.5);
+  }
+}
+
+/* the shortest tables: the melds come down close to the rack, so Take and
+   Call! stand right of the pile, side by side on the rack's top edge, and
+   the melds start to their right */
+@media (max-height: 340px) {
+  .middle {
+    grid-template-columns:
+      calc(var(--t) * 3 + 100px) minmax(0, 1fr)
+      minmax(calc(var(--t) * 3), auto);
+  }
+
+  .board .discardPile :is(.catch, .take) {
+    right: auto;
+    left: calc(100% + var(--t) * 0.3);
+    bottom: calc(var(--t) * 1.39 + 4px);
+  }
+
+  .board .discardPile .catch {
+    left: calc(100% + var(--t) * 1.5);
+  }
 }
 
 /* the key that presses it: a keycap on its corner, so it doesn't widen
@@ -1474,7 +1498,7 @@ html:has(.fit) {
    two piles sit over its ends (the name tab between them) and the buttons
    in one row along the top, as Batak's. Tiles as wide as the screen allows (a
    finger's width), the draw pile in the middle with the melds, never aside */
-@media (orientation: portrait) and (max-width: 600px) {
+@media (orientation: portrait) and (max-width: 1100px) {
   .foot {
     grid-template-columns: 1fr 1fr;
     gap: 0 calc(var(--t) * 0.3);
@@ -1678,7 +1702,7 @@ html:has(.fit) {
   }
 
   /* the piles are over where the hands are */
-  .foot:has(> .rack > .hands) > .discardPile {
+  .foot:has(> .rack > .hands) > :is(.discardPile, .draw) {
     visibility: hidden;
   }
 
@@ -1705,6 +1729,181 @@ html:has(.fit) {
 
   .fit .hand .half {
     display: contents;
+  }
+
+  /* Take goes: the tile is dragged to the rack; Cancel stays */
+  .board .discardPile .take:not(.cancel) {
+    display: none;
+  }
+
+  /* the middle is the melds', the whole width: the side column is only for
+     what comes and goes (claims, the next round), over their foot */
+  .middle {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .middle > .left {
+    display: none;
+  }
+
+  .center,
+  .middle > .side {
+    grid-column: 1;
+  }
+
+  .middle > .side {
+    position: absolute;
+    /* down into the piles' row, between Take and Call! and the right pile,
+       over your name tab, not on the melds' last row */
+    inset: auto calc(var(--t) + 14px) calc(var(--t) * -0.9)
+      calc(var(--edge) + 96px);
+    max-width: none;
+    z-index: 3;
+  }
+
+  /* what comes and goes (a claim, a message, your takes) as two lines
+     there, without a background: a shadow keeps it readable on the felt */
+  .middle > .side .round:has(> small) {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    font-size: 14px;
+    text-shadow:
+      0 0 3px #000,
+      0 1px 3px #000,
+      0 0 8px #000;
+  }
+
+  .middle > .side .round > small {
+    font-size: 13px;
+  }
+
+  /* never past two lines: the claim, being the one that needs an answer,
+     hides the permanent lines (the message, your takes) until it's
+     settled, when they come back; the takes get one */
+  .middle > .side .round > small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .middle > .side .round > small.takes {
+    -webkit-line-clamp: 1;
+  }
+
+  .middle > .side .round:has(> .claims) > small:not(.claims) {
+    display: none;
+  }
+
+  /* the lobby's settings and Start, and the round's end (its next step and
+     how it finished), stay in the flow, under the invite and the melds */
+  .middle:has(> .side :is(.pick, button, .moves)) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .middle > .side:has(:is(.pick, button, .moves)) {
+    position: static;
+    grid-row: 2;
+  }
+
+  /* the melds nearly as big as the rack's tiles */
+  .board {
+    --mz: 0.92;
+  }
+
+  /* the round between the buttons along the top: its number and its rule
+     on a line (or two), the example under */
+  .round .what {
+    position: fixed;
+    z-index: 4;
+    top: 2px;
+    left: calc(var(--edge) + var(--btn) * 2 + 8px);
+    /* the three buttons' left edge: the last one has no gap beyond it */
+    right: calc(var(--edge) + var(--btn) * 3 + 16px);
+    height: calc(var(--strip) - 4px);
+    display: flex;
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: 4px;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  /* the number, the rule in the desktop's yellow (as big as the strip lets
+     it be) and the example, a line each whatever the rule */
+  .round .what .num,
+  .round .what .name {
+    flex: 0 0 100%;
+  }
+
+  .round .what .name {
+    font-size: 11px;
+  }
+
+  /* a group each, wrapping, the tiles smaller where there are two or more */
+  .round .what .example {
+    --t: 13px;
+    flex: 0 0 100%;
+    gap: 2px 3px;
+    margin: 2px 0 0;
+  }
+
+  .round .what .example:has(> :only-child) {
+    --t: 16px;
+  }
+
+  /* Call! on its pile's foot, in the row of the piles */
+  .board .discardPile .catch {
+    --mini-t: calc(var(--t) * 0.72);
+    /* on the pile's foot: where the row is short (a narrow phone) it
+       grows up over the melds, never down onto your name's tab */
+    bottom: calc(var(--t) * 0.5);
+    left: calc(100% + var(--t) * 0.5);
+    /* its tile big, the word under it */
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    height: auto;
+    padding: 4px 8px;
+  }
+}
+
+/* a tablet upright has plenty of width along the top: the round's number,
+   its rule and the example in one row, the example's tiles big enough to
+   read */
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 1100px) {
+  .round .what {
+    flex-flow: row wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .round .what .num,
+  .round .what .name {
+    flex: none;
+  }
+
+  .round .what .name {
+    font-size: 13px;
+  }
+
+  .round .what .example,
+  .round .what .example:has(> :only-child) {
+    --t: 26px;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0 8px;
+    margin: 0;
   }
 }
 
