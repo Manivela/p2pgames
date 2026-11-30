@@ -1593,6 +1593,8 @@ html:has(.fit) {
      (Board.jsx), the table's on the right, in the one row */
   .foot > .controls {
     position: fixed;
+    /* over the piles' counts, for the menu and the scores it opens */
+    z-index: 50;
     right: var(--edge);
     top: var(--edge);
     bottom: auto;
@@ -1729,6 +1731,18 @@ html:has(.fit) {
 
   .fit .hand .half {
     display: contents;
+  }
+
+  /* the ⋯ and the scores are along the top here: what they open goes
+     downwards */
+  .table-menu .menu,
+  .board .scores .sheet {
+    top: calc(100% + 6px);
+    bottom: auto;
+  }
+
+  .board .scores .sheet {
+    max-height: calc(100dvh - 72px);
   }
 
   /* Take goes: the tile is dragged to the rack; Cancel stays */
