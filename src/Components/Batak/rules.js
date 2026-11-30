@@ -1,15 +1,16 @@
-import { deal, suitOf, takes } from "../Cards/cards";
+import { deal, rankOf, suitOf, takes } from "../Cards/cards";
 
 // İhaleli Batak, for four, each on their own: 13 cards each, a bid for the
 // most tricks names trumps, and the bidder has to take as many. A game is
 // a match of `deals` deals (DEALS, the table's mode), each seat dealing in
 // turn; the most points at the end wins it.
-// - The deal passes round, each seat dealing in turn; the bidding starts
+// - The deal passes round, each seat dealing in turn, dealt again while
+//   a hand has nothing over 10 (no A K Q J); the bidding starts
 //   at the seat after the dealer's, going round (`next`, counter-clockwise
 //   as the table seats them, Board.jsx). Each bids one more than the
 //   highest so far, at least MIN_BID, or passes, out for good; the last
-//   one in takes it. All four pass: it comes back round to the first to
-//   speak, who has to bid, at least FORCED_BID.
+//   one in takes it. All four pass: the first to speak takes it, at
+//   FORCED_BID (no one would bid more, a trick a point).
 // - The bidder names trumps and leads. Follow the suit led, higher than
 //   the highest of it on the table while you can (not once it's been
 //   trumped); with none of it, trump, higher than a trump on the table
@@ -24,8 +25,11 @@ import { deal, suitOf, takes } from "../Cards/cards";
 // the bidding from the dealer's right, counter-clockwise; at least 5 to
 // bid; everyone passing, the first to speak has to take it at 4 ("ihale (4
 // el alma zorunluluğu) ihaleye ilk giren kişiye"); a trump on the table
-// over-trumped while you can. Where it says nothing, or says otherwise,
-// this table's own choice, changed only for a source or as a setting:
+// over-trumped while you can; a hand with nothing over 10 dealt again (el
+// iptal). Where it says nothing, or says otherwise, this table's own
+// choice, changed only for a source or as a setting:
+// - el iptal at once, by itself (it: that hand's player may ask for it;
+//   no one keeps such a hand);
 // - higher than the highest of the suit led on the table while you can
 //   (it asks only for the suit), and a trump when you can't follow (it
 //   says you may);
@@ -35,8 +39,8 @@ import { deal, suitOf, takes } from "../Cards/cards";
 // - a point a trick, the bid lost going down (it: 10 a trick bid and 1 an
 //   overtrick, -10 a trick bid going down); anyone else who takes none
 //   goes down too (it: they're "batmak");
-// - a match of `deals` deals (it doesn't say); none of its extras (el
-//   almaz, King, el iptal) or variants (eşli, gömmeli, kanlı).
+// - a match of `deals` deals (it doesn't say); none of its other extras
+//   (el almaz, King) or variants (eşli, gömmeli, kanlı).
 //
 // The state, the same in every page (Table: `turn`, `winners`, `score`):
 // - players: the seated ids; deals: the match's length, 0 endless (ending:
@@ -122,13 +126,17 @@ export function endMatch(state) {
   };
 }
 
-// a deal: the hands dealt by `dealer`, the bidding from the seat after
+// a deal: the hands dealt by `dealer`, again while one has no A K Q J (el
+// iptal, about one deal in 70), the bidding from the seat after
 function dealt(state, dealer) {
+  let hands;
+  do hands = deal(4);
+  while (!hands.every((h) => h.some((c) => rankOf(c) > 10)));
   return {
     ...state,
     round: state.round + 1,
     dealer,
-    hands: deal(4),
+    hands,
     phase: "bid",
     bids: [null, null, null, null],
     bidder: null,
@@ -148,13 +156,11 @@ function dealt(state, dealer) {
 const highest = (bids) => Math.max(0, ...bids);
 
 // what the seat to speak may bid: 0 to pass, or one over the highest so
-// far, at least MIN_BID, up to 13; with all four passed, the first to
-// speak can't pass again, and bids from FORCED_BID
+// far, at least MIN_BID, up to 13
 export function bidsOpen(state) {
-  const forced = state.bids.every((b) => b === 0);
-  const from = forced ? FORCED_BID : Math.max(MIN_BID, highest(state.bids) + 1);
+  const from = Math.max(MIN_BID, highest(state.bids) + 1);
   const up = Array.from({ length: Math.max(0, 14 - from) }, (_, i) => from + i);
-  return forced ? up : [0, ...up];
+  return [0, ...up];
 }
 
 export function bid(state, seat, n) {
@@ -186,9 +192,19 @@ export function bid(state, seat, n) {
       last,
     };
   }
-  // all four passed: back to the first to speak, who has to bid
+  // all four passed: the first to speak takes it at FORCED_BID
   if (!left.length) {
-    return { ...state, bids, turn: next(state.dealer), back, last };
+    const bidder = next(state.dealer);
+    return {
+      ...state,
+      bids: bids.with(bidder, FORCED_BID),
+      phase: "trump",
+      bidder,
+      contract: FORCED_BID,
+      turn: bidder,
+      back,
+      last,
+    };
   }
   let turn = next(seat);
   while (bids[turn] === 0) turn = next(turn);

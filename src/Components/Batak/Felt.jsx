@@ -3,7 +3,7 @@ import { Dealer, Fan } from "../Cards/Deck";
 import { Face, Ring } from "../Table/Face";
 import { Trophy } from "../Table/Trophy";
 import { t } from "../../i18n";
-import { FORCED_BID, MIN_BID, bidsOpen } from "./rules";
+import { MIN_BID, bidsOpen } from "./rules";
 
 // What lies on the Batak table round the cards (index.jsx): each seat's
 // face, the bidder's chip and trumps, the others' hands, the frame round
@@ -89,11 +89,9 @@ export function Frame({ state, place }) {
 // The bids, for everyone to see the whole bidding: a chip for each from
 // the least there is to 13, each player's face above the one they bid, the
 // passes' above Pass; yours to tap on your turn (`onBid`), those too low
-// worn flat. All four passed, the first to speak can't (rules.js), from 4.
+// worn flat.
 export function Bids({ state, names, onBid }) {
   const open = bidsOpen(state);
-  const forced = !open.includes(0);
-  const from = forced ? FORCED_BID : MIN_BID;
   const chip = (n, label, className = "") => {
     const said = state.bids.flatMap((b, s) => (b === n ? [s] : []));
     const ok = open.includes(n);
@@ -117,18 +115,13 @@ export function Bids({ state, names, onBid }) {
     );
   };
   return (
-    <div
-      className="bk-bids"
-      role="group"
-      aria-label={t("Bid")}
-      style={{ "--n": 14 - from }}
-    >
-      {Array.from({ length: 14 - from }, (_, i) =>
-        chip(from + i, String(from + i)),
+    <div className="bk-bids" role="group" aria-label={t("Bid")}>
+      {Array.from({ length: 14 - MIN_BID }, (_, i) =>
+        chip(MIN_BID + i, String(MIN_BID + i)),
       )}
       {/* Pass on a line of its own, but on a phone (batak.css) */}
       <i className="bk-break" />
-      {!forced && chip(0, t("Pass"), " pass")}
+      {chip(0, t("Pass"), " pass")}
     </div>
   );
 }
