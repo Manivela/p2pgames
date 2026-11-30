@@ -1,25 +1,28 @@
-import {
-  Fragment,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Fragment, useContext, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { OkeyContext } from "./OkeyContext";
-import { UPRIGHT } from "./constants";
+import { UPRIGHT, useUpright } from "./constants";
 import Rack, { DiscardPile, Seat } from "./Rack";
 import Slot from "./Slot";
 import Tile, { SLOP } from "./Tile";
-import { LastTurn, Melds, RoundInfo, Scores } from "./AmericanoTable";
+import {
+  LastTurn,
+  Melds,
+  RoundInfo,
+  RoundWhat,
+  Scores,
+} from "./AmericanoTable";
+import TopRow from "../TopRow";
 import "./rack.css";
+import "./draw.css";
+import "./foot.css";
+import "./foot.float.css";
 import { t } from "../../i18n";
 import TableMenu from "./TableMenu";
 import { Lobby } from "./GameSettings";
 import { useMoves } from "./moves";
 import * as okey from "./okey";
-import { ended, freeSlot, pileOut, rowOf, tableSeats } from "./okey";
+import { ended, freeSlot, lineOf, pileOut, rowOf, tableSeats } from "./okey";
 import { useKeyHints } from "../../hooks/useStore";
 import { useKey } from "../../hooks/useKey";
 import { useKnockTaps } from "../knock";
@@ -29,25 +32,19 @@ import ReadyCheck from "../ReadyCheck";
 // The table is laid out in tile widths: --t, the width of a tile in your
 // rack, is as big as the box allows for the rack and the piles beside it
 // (`across`: a rack row and 3.8 more), for the seats along the top when
-// they're wider (four others or more, up to seven, long names) and for
+// they're wider than the buttons at its ends leave (four others or more, up
+// to seven, long names) and for
 // the whole table (7.7 tiles down: on a short phone, room in the middle
 // for the draw pile aside over Take and Call!), up to 70px; a little
 // smaller where that shows crowded melds bigger (Melds' "tileshare"), till
 // the deal.
 // It's set on the page, so the tiles that fly or are dragged (outside the
-// table) and the site's corner buttons (index.css) match.
-const SIDE = 124;
+// table) and the buttons along the top (index.css) match.
 // upright, the table's height in tiles: the seats, the row of piles and
 // buttons, the three lines of the rack, and the middle
 const UP_ROWS = 12;
 const UP_STRIP = 68;
 const upright = () => matchMedia(UPRIGHT).matches;
-const useUpright = () =>
-  useSyncExternalStore((on) => {
-    const q = matchMedia(UPRIGHT);
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, upright);
 function useTileSize(across, deal) {
   const ref = useRef(null);
   // the share of that size the table keeps this deal (Melds), all of it
@@ -64,28 +61,26 @@ function useTileSize(across, deal) {
     // lobby button's text sat a hair off in the Docker screenshots
     // `exact`: a share Melds tries, the size it calls for even a pixel up
     const resize = (exact) => {
-      // the top at its narrowest, in tiles (all of it is sized in --t): the
-      // others along it and the board's padding (not the head's box: the
-      // board widens to fit it)
+      // the top: the others between the buttons at its ends (TopRow), which
+      // keep 44px at least whatever the tiles' size, so the room they and the
+      // board's padding leave, over the others' width in tiles (sized in --t)
       const t = parseFloat(page.getPropertyValue("--t"));
       const { paddingLeft, paddingRight } = getComputedStyle(
         head.parentElement,
       );
       const sides = parseFloat(paddingLeft) + parseFloat(paddingRight);
-      const top = (head.firstElementChild.offsetWidth + sides) / t || 0;
-      // each side keeps room for the corner buttons at their least, two
-      // 44px ones with 12px and 8px round them (index.css, --pair), where
-      // 1.9 tiles of it is less
+      const row = head.querySelector(".top-row");
+      const ends =
+        row.firstElementChild.offsetWidth + row.lastElementChild.offsetWidth;
+      const seats = row.querySelector(".others")?.offsetWidth / t || 0;
+      const room = fit.clientWidth - sides - ends - 16;
       const rack = across - 3.8;
-      // upright: a row of the rack wraps in two, and the seats along the
-      // top scale to the width (Board.jsx's .head zoom, rack.css)
+      // upright: a row of the rack wraps in two, and the seats have a row
+      // of their own under the buttons
       const up = upright();
       const width = up
         ? fit.clientWidth / (Math.ceil((rack * 2) / 3) + 1)
-        : Math.min(
-            fit.clientWidth / Math.max(across, top),
-            (fit.clientWidth - SIDE * 2) / rack,
-          );
+        : Math.min(fit.clientWidth / across, seats ? room / seats : Infinity);
       // whole pixels, and never one more than now: measured at the size it
       // sets, a crowded top can call for a pixel more and then one less,
       // and the table would settle either way; more room grows it by two
@@ -100,11 +95,6 @@ function useTileSize(across, deal) {
       if (size !== t && (exact === true || size !== t + 1)) {
         page.setProperty("--t", `${size}px`);
       }
-      // the site's menu and fullscreen buttons (index.css) go where the
-      // table keeps them a place, at the size just set
-      const room = fit.querySelector(".corner-room").getBoundingClientRect();
-      page.setProperty("--corner-top", `${room.top}px`);
-      page.setProperty("--corner-left", `${room.left}px`);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(fit);
@@ -119,12 +109,7 @@ function useTileSize(across, deal) {
     };
   });
   useLayoutEffect(
-    () => () => {
-      const page = document.documentElement.style;
-      for (const v of ["--t", "--corner-top", "--corner-left"]) {
-        page.removeProperty(v);
-      }
-    },
+    () => () => document.documentElement.style.removeProperty("--t"),
     [],
   );
   return ref;
@@ -187,11 +172,24 @@ function useSideFit() {
       const t = parseFloat(
         document.documentElement.style.getPropertyValue("--t"),
       );
-      const top = (e) => e.getBoundingClientRect().top;
+      // only what's under what it holds counts: upright it spans the
+      // table, its buttons in the middle, the piles at the ends
+      const held = [...side.children]
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.width);
+      const left = Math.min(...held.map((b) => b.left));
+      const right = Math.max(...held.map((b) => b.right));
       const under = board.querySelectorAll(
         ".foot > .rack, .foot > .rack ~ .discardPile, .foot > .rack ~ .discardPile .count",
       );
-      const floor = Math.min(...[...under].map(top)) - t * 0.1;
+      const floor =
+        Math.min(
+          ...[...under]
+            .map((e) => e.getBoundingClientRect())
+            .filter((b) => b.width && b.right > left && b.left < right)
+            .map((b) => b.top),
+        ) -
+        t * 0.1;
       const r = side.getBoundingClientRect();
       if (r.bottom <= floor) return;
       // the corner: up to the board's padding, or to what's along the top
@@ -243,7 +241,7 @@ function DrawPile() {
   // D draws, as dragging the top tile to your rack does, to the slot Take
   // uses; while that draw waits out the others' time to call, D takes it
   // back, as T does a take
-  const slot = me ? freeSlot(myHand(me), rowOf(okeyState, me)) : -1;
+  const slot = me ? freeSlot(myHand(me), lineOf(okeyState, me)) : -1;
   const draw =
     heldDraw?.tile.source === "draw-pile"
       ? unhold
@@ -449,6 +447,18 @@ function Board() {
   );
   const [lasso, pick] = useTablePick();
   const { hints } = useKeyHints();
+  const up = useUpright();
+  const seats = (
+    <div className="others">
+      {others.map((player, i) => (
+        <Fragment key={player.id}>
+          <Seat player={player.id} />
+          {/* the next one along throws to this one */}
+          {others[i + 1] && <DiscardPile player={others[i + 1].id} small />}
+        </Fragment>
+      ))}
+    </div>
+  );
   return (
     <div className="fit" ref={fit}>
       <div
@@ -462,20 +472,28 @@ function Board() {
       >
         {lasso}
         <GlassDefs />
-        {/* the others only: the buttons are in the corners beside your
-            rack, so many players fit along the top */}
+        {/* the site's buttons and the table's at the ends of the top
+            (TopRow), the others between them; upright the round's there,
+            the others on a row of their own under it */}
         <div className="head">
-          <div className="others">
-            {others.map((player, i) => (
-              <Fragment key={player.id}>
-                <Seat player={player.id} />
-                {/* the next one along throws to this one */}
-                {others[i + 1] && (
-                  <DiscardPile player={others[i + 1].id} small />
-                )}
-              </Fragment>
-            ))}
-          </div>
+          <TopRow
+            end={
+              <>
+                <TableMenu />
+                {/* in the lobby too: the next game's rounds */}
+                <Scores />
+              </>
+            }
+          >
+            {up ? (
+              <div className="round">
+                <RoundWhat />
+              </div>
+            ) : (
+              seats
+            )}
+          </TopRow>
+          {up && seats}
         </div>
         <div className="middle">
           <div className="left">{pileAside && <DrawPile />}</div>
@@ -498,16 +516,8 @@ function Board() {
         </div>
         <div className="foot">
           {others[0] && <DiscardPile player={others[0].id} />}
-          {/* the site's menu and fullscreen buttons sit here (index.css),
-              in the corner left of your rack */}
-          <div className="corner-room" />
           <Rack player={mine.id} hands={[mine, ...others].map((p) => p.id)} />
           <DiscardPile player={mine.id} />
-          {/* under your pile, a thumb away on a phone */}
-          <div className="controls">
-            {okeyState.gameState !== "start" && <Scores />}
-            <TableMenu />
-          </div>
         </div>
       </div>
     </div>

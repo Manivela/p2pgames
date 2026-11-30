@@ -1,0 +1,60 @@
+/* A .float.css holds only what may be positioned, the rest of its section
+   in flow next to it (foot.css): what floats over the table or a row (a
+   menu, a popover, a dialog, a label, a drop zone, a dragged or flying
+   tile), what comes and goes, so its row never shifts (Take, Call!, Sit,
+   the badges, the tea glass), and a decoration drawn past its box that
+   takes no room (the tab's corners, below); with the box they're placed
+   by. Stylelint lets a .float.css position anything (stylelint.config.js),
+   so this list is the check: anything else goes in flow, in the section's
+   own file. */
+
+/* what hangs off your name's tab (foot.css), placed by it */
+.foot > .playerName {
+  position: relative;
+}
+
+/* its bottom corners curving out into the rack's top edge */
+.foot > .playerName::before,
+.foot > .playerName::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--r);
+  height: var(--r);
+}
+
+.foot > .playerName::before {
+  right: 100%;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent calc(var(--r) - var(--hairline) / 2),
+    #c99560 var(--r)
+  );
+}
+
+.foot > .playerName::after {
+  left: 100%;
+  background: radial-gradient(
+    circle at 100% 0,
+    transparent calc(var(--r) - var(--hairline) / 2),
+    #c99560 var(--r)
+  );
+}
+
+/* how many tiles you hold, up against the tab */
+.foot > .playerName .tilesLeft {
+  top: 50%;
+  right: calc(100% + var(--r) / 2);
+  translate: 0 -50%;
+  font-size: calc(var(--t) * var(--s3));
+}
+
+/* the tea glass beside it, as tall as the tab, so it stays out of the melds
+   above */
+.foot > .playerName .glass {
+  bottom: 0;
+  left: calc(100% + var(--r) + var(--t) * var(--s1));
+  width: auto;
+  height: 100%;
+  aspect-ratio: 10 / 11;
+}

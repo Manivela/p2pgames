@@ -31,6 +31,7 @@ import {
   partner,
   flipTile,
   placeTiles,
+  lineOf,
   rowOf,
   seatAt,
 } from "./okey";
@@ -193,7 +194,7 @@ function Rack({ player, hands }) {
     } else if (tile.source === "table") takeBack(tile, toIndex);
     else drawTile(player, tile, toIndex);
   }
-  // a row's slots (13; 101's 15), empty before a deal, on someone else's
+  // a row's slots (15 unless the rules or the player say), empty before a deal, on someone else's
   // rack (watched from outside the game), and once the round ends: the
   // hands are shown
   const over = ended(okeyState);
@@ -235,9 +236,19 @@ function Rack({ player, hands }) {
         ? [dragging]
         : [];
   const ids = moved.map((t) => t.id);
+  // as the move will place them: along your screen's lines (lineOf)
   const preview =
     moved.length > 0 &&
-    placeTiles(shown, width, moved, hover.index, dragging.id);
+    placeTiles(
+      shown,
+      lineOf(okeyState, player),
+      moved,
+      hover.index,
+      dragging.id,
+    );
+  // the slots as they show: a row each line, or upright both rows as one run
+  // in lines of --cols (rack.css); read as a drag renders, so always current
+  const cols = matchMedia(UPRIGHT).matches ? Math.ceil((width * 2) / 3) : width;
   function slotProps(tile, index) {
     const ghostly = isGhost(tile);
     const props = {
@@ -245,7 +256,13 @@ function Rack({ player, hands }) {
       ...(ghostly && { onDragOff: ghost.cancel }),
       ...(ghostly && !isPenalty(tile) && { onFlip: ghost.flip }),
     };
-    const cls = (...c) => [ghostly && "ghost", ...c].filter(Boolean).join(" ");
+    // a line's ends reach over the rack's ends (rack.css)
+    const ends = [
+      index % cols === 0 && "first",
+      (index % cols === cols - 1 || index === 2 * width - 1) && "last",
+    ];
+    const cls = (...c) =>
+      [ghostly && "ghost", ...ends, ...c].filter(Boolean).join(" ");
     if (!preview) return { ...props, className: cls() };
     // a moved tile may land where one of them was: its slot is marked too
     const landing = ids.includes(preview[index]?.id);
@@ -258,8 +275,8 @@ function Rack({ player, hands }) {
       ...props,
       className: cls("aside", landing && "over"),
       style: {
-        "--dx": (to % width) - (index % width),
-        "--dy": Math.floor(to / width) - Math.floor(index / width),
+        "--dx": (to % cols) - (index % cols),
+        "--dy": Math.floor(to / cols) - Math.floor(index / cols),
       },
     };
   }
@@ -277,22 +294,9 @@ function Rack({ player, hands }) {
     );
 
   const turn = turnOf(okeyState, player);
+  // your name's tab on its own row, the rack's top edge under it (foot.css)
   return (
-    <div
-      className={`rack ${turn ? "turn" : ""} ${preview ? "holding" : ""}`}
-      // --cols: a row wrapped in two on a phone upright (rack.css)
-      style={{
-        "--row": width,
-        "--cols": Math.ceil((width * 2) / 3),
-        // the cells over the slots at the end of the last line
-        "--spare": Math.ceil((width * 2) / 3) * 3 - width * 2 + 1,
-      }}
-      data-seat={player}
-    >
-      {turn && <Timer okeyState={okeyState} />}
-      <div className="top">{row(0)}</div>
-      <div className="bottom">{row(width)}</div>
-      {over && <Hands players={hands} />}
+    <>
       <Name player={player}>
         {me === player && (
           <>
@@ -301,7 +305,23 @@ function Rack({ player, hands }) {
           </>
         )}
       </Name>
-    </div>
+      <div
+        className={`rack ${turn ? "turn" : ""} ${preview ? "holding" : ""}`}
+        // --cols: a row wrapped in two on a phone upright (rack.css)
+        style={{
+          "--row": width,
+          "--cols": Math.ceil((width * 2) / 3),
+          // the cells over the slots at the end of the last line
+          "--spare": Math.ceil((width * 2) / 3) * 3 - width * 2 + 1,
+        }}
+        data-seat={player}
+      >
+        {turn && <Timer okeyState={okeyState} />}
+        <div className="top">{row(0)}</div>
+        <div className="bottom">{row(width)}</div>
+        {over && <Hands players={hands} />}
+      </div>
+    </>
   );
 }
 
@@ -503,7 +523,7 @@ export function DiscardPile({ player, small }) {
   const offer = upForClaim(okeyState);
   const claimed =
     offer && okeyState.players.find((p) => p.id === me)?.claim?.id === offer.id;
-  const slot = me ? freeSlot(myHand(me), rowOf(okeyState, me)) : -1;
+  const slot = me ? freeSlot(myHand(me), lineOf(okeyState, me)) : -1;
   const lets = (s) => s && typeof s !== "string";
   function takeButton() {
     if (small || player === me || !me) return null;

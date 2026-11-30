@@ -294,13 +294,14 @@ const SEL = [
   ".draw .indicator",
   ".discardPile",
   ".playerName",
-  ".rack > .playerName .tilesLeft",
+  ".foot > .playerName .tilesLeft",
   ".side > *",
   ".center > button",
   ".meld",
   ".scores",
   ".update",
   ".corner button",
+  ".top-row button",
   ".table-menu",
   ".discardPile .catch",
   ".discardPile .take",
@@ -336,23 +337,31 @@ export async function check(ignore = []) {
       !ignore.some((s) => e.matches(s))
     );
   });
-  // melds scrolled out of their band aren't visible
+  // melds scrolled out of their band aren't visible, nor a menu's buttons
+  // scrolled out of it (a long one scrolls on a phone)
   const band = document.querySelector(".melds")?.getBoundingClientRect();
   const rect = (e) => {
     const r = e.getBoundingClientRect();
-    if (!band || !e.classList.contains("meld")) return r;
+    const clip = e.classList.contains("meld")
+      ? band
+      : e.parentElement.closest(".menu")?.getBoundingClientRect();
+    if (!clip) return r;
     return {
       left: r.left,
       right: r.right,
-      top: Math.max(r.top, band.top),
-      bottom: Math.min(r.bottom, band.bottom),
+      top: Math.max(r.top, clip.top),
+      bottom: Math.min(r.bottom, clip.bottom),
     };
   };
+  // an open menu lies over the table on purpose: what it covers doesn't
+  // count, only that it fits on the screen
+  const inMenu = (e) => !!e.closest(".menu");
   const overlaps = [];
   for (let i = 0; i < els.length; i++) {
     for (let j = i + 1; j < els.length; j++) {
       const [a, b] = [els[i], els[j]];
       if (a.contains(b) || b.contains(a)) continue;
+      if (inMenu(a) !== inMenu(b)) continue;
       const [p, q] = [rect(a), rect(b)];
       const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
       const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
@@ -361,12 +370,13 @@ export async function check(ignore = []) {
   }
   const offscreen = els
     .filter((e) => {
-      const r = e.getBoundingClientRect();
+      const r = rect(e);
       return (
-        r.left < -1 ||
-        r.top < -1 ||
-        r.right > innerWidth + 1 ||
-        r.bottom > innerHeight + 1
+        r.bottom > r.top &&
+        (r.left < -1 ||
+          r.top < -1 ||
+          r.right > innerWidth + 1 ||
+          r.bottom > innerHeight + 1)
       );
     })
     .map(label);

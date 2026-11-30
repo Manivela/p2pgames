@@ -733,6 +733,8 @@ const TR = [
   [/^away$/, "yok"],
   [/^Free seat: (.+)$/, "Yeri boşalt: $1"],
   [/^Player (\d+)$/, "Oyuncu $1"],
+  // an empty seat's column on the score sheet
+  [/^P(\d+)$/, "O$1"],
   [/^opened$/, "açtı"],
   [/^drew$/, "çekti"],
   [/^Table menu$/, "Masa menüsü"],

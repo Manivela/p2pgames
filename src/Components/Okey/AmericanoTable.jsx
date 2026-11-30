@@ -12,14 +12,23 @@ import {
   upForClaim,
   allSeats,
   partner,
+  tableSeats,
 } from "./okey";
 import { colorOf, isOkey, okeyStandsFor, rankOf } from "./melds";
-import { colorMap, seatColors, symbols, UPRIGHT } from "./constants";
+import {
+  colorMap,
+  seatColors,
+  symbols,
+  UPRIGHT,
+  useUpright,
+} from "./constants";
 import Tile, { TileFace, lastTurn, markOf } from "./Tile";
 import { t } from "../../i18n";
 import { useSharedSummary } from "../Stats/store";
 import { useAuthStore } from "../../hooks/useStore";
 import { ScoreSheet } from "../ScoreSheet";
+import { initial } from "../botName";
+import { setupOf } from "./rulesets";
 import { TITLES } from "../Stats/history";
 
 // What a tile held over a meld would do there, by the rules: where it would
@@ -183,19 +192,42 @@ function Example({ melds }) {
   );
 }
 
+// which round and what opens it, until everyone has: in the round's place on
+// the table's right (RoundInfo), or upright in the top row (Board.jsx)
+export function RoundWhat() {
+  const { okeyState } = useContext(OkeyContext);
+  const { round, players, rules, gameState, opened } = okeyState;
+  if (gameState === "start") return null;
+  const { rounds } = rules;
+  const { melds } = rounds[round - 1];
+  return (
+    <span className="what">
+      {rounds.length > 1 && (
+        <>
+          <span className="num">{t(`Round ${round}/${rounds.length}`)}</span>
+          <small className="name">{t(rounds[round - 1].name)}</small>
+        </>
+      )}
+      {/* what opens the round, until everyone has */}
+      {melds &&
+        gameState === "play" &&
+        !players.every((p) => opened?.[p.id]) && <Example melds={melds} />}
+    </span>
+  );
+}
+
 // where the round stands, on the table's right: which round and what opens
 // it (or how it ended), and who wants the last discard
 export function RoundInfo() {
   const { okeyState, me } = useContext(OkeyContext);
-  const { round, players, rules, gameState, opened } = okeyState;
+  const { players, rules, gameState } = okeyState;
+  const up = useUpright();
   const message =
     okeyState.message ||
     (gameState === "play" && !okeyState.drawPile.length && "No tiles left");
   if (gameState === "start") {
     return message && <h3 className="round">{t(message)}</h3>;
   }
-  const { rounds } = rules;
-  const { melds } = rounds[round - 1];
   const offer = upForClaim(okeyState);
   // everyone sees who wants the discard, so others can claim it too
   const wanting = claimants(okeyState);
@@ -203,20 +235,8 @@ export function RoundInfo() {
   const offered = from?.discardPile.at(-1);
   return (
     <h3 className="round">
-      {/* a game of one hand is just that hand */}
-      {/* upright, these three sit between the buttons along the top */}
-      <span className="what">
-        {rounds.length > 1 && (
-          <>
-            <span className="num">{t(`Round ${round}/${rounds.length}`)}</span>
-            <small className="name">{t(rounds[round - 1].name)}</small>
-          </>
-        )}
-        {/* what opens the round, until everyone has */}
-        {melds &&
-          gameState === "play" &&
-          !players.every((p) => opened?.[p.id]) && <Example melds={melds} />}
-      </span>
+      {/* a game of one hand is just that hand; upright it's in the top row */}
+      {!up && <RoundWhat />}
       {/* Americano: your out-of-turn takes this round, of the most allowed */}
       {gameState === "play" && okeyState.takes?.[me] > 0 && (
         <small className="takes">
@@ -457,7 +477,11 @@ function Title({ won, all }) {
 // (Stats/history.js), the same on every page in the room (useSharedSummary).
 export function Scores() {
   const { okeyState } = useContext(OkeyContext);
-  const { scores, rules, round, gameState } = okeyState;
+  const { round, gameState } = okeyState;
+  // in the lobby, the next game's rounds, none played yet
+  const rules = okeyState.rules ?? setupOf(okeyState);
+  const scores = okeyState.scores ?? {};
+  const lobby = gameState === "start";
   const over = gameState === "finish";
   const me = useAuthStore((s) => s.currentUser?.id);
   const all = useSharedSummary(over ? okeyState.gameId : null, me);
@@ -465,9 +489,11 @@ export function Scores() {
   // has no result there), and their title, if they won one
   const at = (p) => all?.find((x) => x.seat === p.id && x.result);
   const titleOf = (p) => at(p)?.title;
-  // a freed seat keeps its column: whoever sits there next carries it on
+  // every seat at the table, empty ones too (between games: P1, P2…); a
+  // freed seat keeps its column: whoever sits there next carries it on
+  const seated = tableSeats(okeyState).map((p) => p.id);
   const players = allSeats(okeyState.players).filter(
-    (p) => p.user || scores?.[p.id],
+    (p) => seated.includes(p.id) || scores?.[p.id],
   );
   const columns = rules.partners
     ? players
@@ -492,7 +518,7 @@ export function Scores() {
       ? "—"
       : value;
   };
-  const name = (p) => p.user?.name ?? t(`Player ${p.id}`);
+  const name = (p) => p.user?.name ?? t(`P${p.id}`);
   // blank for someone new: their total comes with the deal
   const total = (team) =>
     team.some((p) => scores?.[p.id])
@@ -510,8 +536,12 @@ export function Scores() {
             {team.map((p, j) => (
               <span key={p.id} style={{ "--c": seatColors[p.id] }}>
                 {j > 0 && " & "}
-                <i aria-hidden="true" />
-                {name(p)}
+                {/* a dot in their seat's colour; upright their avatar, in
+                    place of the name (rack.css) */}
+                <i aria-hidden="true">
+                  <b>{p.user ? initial(name(p)) : name(p)}</b>
+                </i>
+                <span className="name">{name(p)}</span>
               </span>
             ))}
             {team.filter(titleOf).map((p) => (
@@ -527,10 +557,18 @@ export function Scores() {
         className:
           i === live
             ? "running"
-            : i >= round && gameState !== "finish"
+            : lobby || (i >= round && gameState !== "finish")
               ? "later"
               : "",
-        label: t(r.name),
+        // its melds a line each upright, after each + (rack.css)
+        label: t(r.name)
+          .split(" + ")
+          .map((part, k, all) => (
+            <span key={k} className="part">
+              {part}
+              {k < all.length - 1 && " + "}
+            </span>
+          )),
         cells: columns.map((team) => cell(team, i)),
       }))}
       totals={columns.map(total)}

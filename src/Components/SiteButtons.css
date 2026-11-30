@@ -1,0 +1,6 @@
+/* root's corner (root.jsx) while a table's top row holds the site's buttons
+   and ? (TopRow.jsx): hidden in the same frame the row comes in, so the page
+   never shows two of them */
+#root:has(.top-row) .corner {
+  display: none;
+}

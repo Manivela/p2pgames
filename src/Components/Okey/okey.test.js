@@ -917,7 +917,7 @@ test("out of turn: earliest claimant after the current player gets the discard +
   s = okey.discardTile(s, 1, thrown);
   // P3 asks before P2 has even drawn: the claim waits for the offer,
   // hidden from P2 until they've drawn
-  s = okey.claimDiscard(s, 3, 25);
+  s = okey.claimDiscard(s, 3, 29);
   assert.isOk(player(s, 3).claim);
   assert.isEmpty(okey.claimants(s));
 
@@ -949,9 +949,9 @@ test("out of turn: earliest claimant after the current player gets the discard +
   const gap = player(s, 3).hand.indexOf(null);
   s = okey.collectInbox(s, 3);
   assert.equal(player(s, 3).hand.filter(Boolean).length, before + 2);
-  assert.equal(player(s, 3).hand[25].id, won.id);
-  assert.equal(player(s, 3).hand[24].id, penalty.id);
-  assert.notEqual(gap, 24);
+  assert.equal(player(s, 3).hand[29].id, won.id);
+  assert.equal(player(s, 3).hand[28].id, penalty.id);
+  assert.notEqual(gap, 28);
   assert.isEmpty(player(s, 3).inbox);
   assertAllTiles(s);
 });

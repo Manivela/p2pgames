@@ -118,6 +118,10 @@ export const useWaitAllSeen = create(
   }),
 );
 
+// the site's buttons (SiteButtons.jsx), for this page only: the menu open
+// or not (root.jsx draws it)
+export const useSiteButtons = create(() => ({ menu: false }));
+
 // the level the Okey table kept for itself before, moved here once: set,
 // so it's saved (loading alone saves nothing)
 try {

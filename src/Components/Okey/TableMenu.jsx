@@ -430,7 +430,7 @@ function RackRow() {
       <input
         type="number"
         placeholder={String(
-          (okeyState.rules ?? okeyState.setup)?.rowSlots ?? 13,
+          (okeyState.rules ?? okeyState.setup)?.rowSlots ?? 15,
         )}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}

@@ -414,11 +414,11 @@ export function useMoves() {
         duration: 320,
         easing: EASE,
       });
-      pop(p === me ? q(".rack > .playerName") : seatEl(p), t("Call!"));
+      pop(p === me ? q(".foot > .playerName") : seatEl(p), t("Call!"));
       if (from)
         drift(
           tile,
-          from.id === me ? q(".rack > .playerName") : seatEl(from.id),
+          from.id === me ? q(".foot > .playerName") : seatEl(from.id),
           `+${next.rules?.catchPenalty}`,
         );
     }
@@ -427,7 +427,7 @@ export function useMoves() {
     const before = new Map(prev.wrong);
     for (const [p, wrong] of last.current.wrong) {
       if (wrong <= (before.get(p) ?? wrong)) continue;
-      pop(p === me ? q(".rack > .playerName") : seatEl(p), t("Wrong call!"));
+      pop(p === me ? q(".foot > .playerName") : seatEl(p), t("Wrong call!"));
     }
 
     // round over: the finisher's tiles wave, the others' scores count up
@@ -460,7 +460,7 @@ export function useMoves() {
         for (const p of next.players) {
           const score = next.scores?.[p.id]?.[i];
           if (p.id === finisher || !score) continue;
-          countUp(p.id === me ? q(".rack > .playerName") : seatEl(p.id), score);
+          countUp(p.id === me ? q(".foot > .playerName") : seatEl(p.id), score);
         }
       }
     }

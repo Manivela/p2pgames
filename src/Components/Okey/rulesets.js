@@ -29,7 +29,9 @@ export const DEFAULTS = {
   seats: 4,
   tileSets: 2,
   handSize: 14, // the starter gets one more
-  rowSlots: 13, // a rack row
+  // a rack row: as a real ıstaka's tier holds, and upright three lines of
+  // ten with no slot left over (rack.css)
+  rowSlots: 15,
   rounds: [{ name: "Elden", melds: null }],
   partners: false,
   doubling: false,
@@ -170,7 +172,6 @@ export const ONE_O_ONE = {
   id: "101",
   name: "101",
   handSize: 21,
-  rowSlots: 15, // a rack row: 22 tiles want more room than 13
   // the same opening every hand
   rounds: Array(11).fill(pointsRound({ points: 101, pairs: 5 })),
   // a pairs opener scores double, and lays only pairs (or adds to the

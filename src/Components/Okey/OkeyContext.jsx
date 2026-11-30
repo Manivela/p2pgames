@@ -7,6 +7,7 @@ import { useParams } from "react-router-dom";
 import { useAuthStore, useRackRow, useVolume } from "../../hooks/useStore";
 import { useReadyCheck, useTogether, WAIT_READY } from "../../hooks/useRoom";
 import * as okey from "./okey";
+import { useUpright } from "./constants";
 import { rowFits, setupOf } from "./rulesets";
 import * as bots from "./bot";
 import { readState, replaceState, wentBack, writeState } from "./sync";
@@ -87,7 +88,20 @@ export function OkeyProvider({ children }) {
   const map = useDoc().getMap("okey-state");
   const shared = readState(map);
   // as this build plays it, whichever build wrote it
-  const okeyState = shared ?? okey.initialState;
+  const synced = shared ?? okey.initialState;
+  // your rack as this screen shows it: held upright, its rows run on in
+  // lines of two thirds of one (rack.css), and your moves slide, land and
+  // group tiles along those (game.lineOf); on this device only (sync.js)
+  const up = useUpright();
+  const mine = synced.players.find((p) => p?.user?.id === currentUser?.id)?.id;
+  const okeyState =
+    up && mine
+      ? okey.withLine(
+          synced,
+          mine,
+          Math.ceil((2 * okey.rowOf(synced, mine)) / 3),
+        )
+      : synced;
   // an easter egg: anyone's right click turns a fake okey upside down, or
   // back, for the whole room and every game in it (apart from the game state)
   const spun = map.get("spun") ?? NONE_SPUN;
@@ -406,7 +420,7 @@ export function OkeyProvider({ children }) {
       if (!next || typeof next === "string") return false;
       // the others make room for it now, as they will once it's drawn
       const w = { tile, slot: -1 };
-      const row = okey.rowOf(okeyState, me);
+      const row = okey.lineOf(okeyState, me);
       const { slot } = okey.placeAround(
         myHand(me),
         row,
@@ -480,7 +494,7 @@ export function OkeyProvider({ children }) {
         const tiles = [...hand, waiting.tile].filter(
           (t) => t && ids.includes(t.id),
         );
-        const row = okey.rowOf(okeyState, me);
+        const row = okey.lineOf(okeyState, me);
         const { slot } = okey.placeAround(
           hand,
           row,
@@ -585,7 +599,7 @@ export function OkeyProvider({ children }) {
       }
       const group = picking
         ? (okey
-            .groupsOf(rack, okey.rowOf(okeyState, me))
+            .groupsOf(rack, okey.lineOf(okeyState, me))
             .find((g) => g.some((t) => t.id === tile.id))
             ?.map((t) => t.id) ?? [tile.id])
         : [tile.id];

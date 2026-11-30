@@ -100,14 +100,15 @@ test("upright: eight at a table fit, the seats on two lines", async ({
   await expect(page).toHaveScreenshot("eight.png");
 });
 
-// 26 slots in three lines of nine leave a cell empty at the end of the rack:
-// a tile let go there lands in the last slot, which reaches over it
+// rows of 13: 26 slots in three lines of nine leave a cell empty at the end
+// of the rack: a tile let go there lands in the last slot, which reaches
+// over it
 test("upright: a tile let go at the very end of the rack lands in the last slot", async ({
   page,
 }, info) => {
   upright(info);
   await sitDown(page);
-  await table(page, "start", 4);
+  await table(page, "start", 4, "americano", { rowSlots: 13 });
   const rack = page.locator(".rack:not(.mini)").first();
   const hand = () =>
     page.evaluate(() => window.okey.get().players[0].hand.map((t) => t?.id));

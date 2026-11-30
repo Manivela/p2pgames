@@ -546,7 +546,7 @@ test("your own rack rows, set in the lobby, are the ones the first deal fills", 
   // the starter's 15: the top row's 11, then the bottom's first 4
   const dealt = player(s, 1).hand.map(Boolean);
   assert.deepEqual(dealt, [...Array(15).fill(true), ...Array(7).fill(false)]);
-  assert.equal(player(s, 2).hand.length, 26);
+  assert.equal(player(s, 2).hand.length, 30);
 });
 
 test("your own rack rows, set mid-round, lay out only your hand, and sync", () => {
@@ -556,7 +556,7 @@ test("your own rack rows, set mid-round, lay out only your hand, and sync", () =
   assert.equal(game.setRow(s, 1, 10), "Make the rack's rows longer");
   s = game.setRow(s, 1, 11);
   assert.equal(game.rowOf(s, 1), 11);
-  assert.equal(game.rowOf(s, 2), 13);
+  assert.equal(game.rowOf(s, 2), 15);
   assert.equal(player(s, 1).hand.length, 22);
   assert.equal(count(s, 1), before);
   assertAllTiles(s);
@@ -573,6 +573,55 @@ test("your own rack rows, set mid-round, lay out only your hand, and sync", () =
   // back to the table's
   s = game.setRow(s, 1, null);
   assert.notProperty(player(s, 1), "rowSlots");
-  assert.equal(player(s, 1).hand.length, 26);
+  assert.equal(player(s, 1).hand.length, 30);
   assert.equal(count(s, 1), before);
+});
+
+// a 30-slot hand with tiles at the given slots, the rest empty
+function racked(slots, line) {
+  const s = game.startGame(seated(2));
+  const me = player(s, 1);
+  const tiles = me.hand.filter(Boolean);
+  me.hand = Array(30).fill(null);
+  slots.forEach((i, k) => (me.hand[i] = tiles[k]));
+  return line ? game.withLine(s, 1, line) : s;
+}
+
+test("picked tiles move along the lines the owner's screen shows", () => {
+  const picked = [12, 13, 14, 15, 16, 17, 18];
+  // upright, lines of ten: 12 to 18 side by side on the second line, so
+  // dropped on the third (held by the first) they land there as one block
+  let s = racked(picked, 10);
+  let ids = picked.map((i) => player(s, 1).hand[i].id);
+  s = game.moveTiles(s, 1, ids, 21, ids[0]);
+  assert.deepEqual(
+    ids.map((id) => player(s, 1).hand.findIndex((t) => t?.id === id)),
+    [21, 22, 23, 24, 25, 26, 27],
+  );
+  // wide, rows of fifteen: the same tiles are in two rows, each moving
+  // along its own as far as the held one (not one block)
+  s = racked(picked);
+  ids = picked.map((i) => player(s, 1).hand[i].id);
+  s = game.moveTiles(s, 1, ids, 21, ids[0]);
+  const at = ids.map((id) => player(s, 1).hand.findIndex((t) => t?.id === id));
+  assert.isTrue(at.slice(0, 3).every((i) => i < 15));
+  assert.isTrue(at.slice(3).every((i) => i >= 15));
+});
+
+test("a short last line ends the rack: nothing lands past its last slot", () => {
+  // 26 slots in lines of nine: the last line is 18 to 25
+  const s = game.startGame(seated(2));
+  const me = player(s, 1);
+  const tiles = me.hand.filter(Boolean);
+  me.hand = Array(26).fill(null);
+  me.hand[0] = tiles[0];
+  me.hand[1] = tiles[1];
+  const ids = [tiles[0].id, tiles[1].id];
+  const moved = game.moveTiles(game.withLine(s, 1, 9), 1, ids, 25, ids[1]);
+  const hand = player(moved, 1).hand;
+  assert.equal(hand.length, 26);
+  assert.deepEqual(
+    ids.map((id) => hand.findIndex((t) => t?.id === id)),
+    [24, 25],
+  );
 });

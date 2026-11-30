@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 export const colors = ["red", "black", "blue", "yellow"];
 export const colorMap = {
   red: "#FF0000",
@@ -24,5 +26,12 @@ export const seatColors = {
 };
 
 // a phone or tablet held upright (rack.css has the same query): the rack in three lines
-// of nine, the piles over it and the buttons in a row along the top
+// of ten, the piles over it and the buttons in a row along the top
 export const UPRIGHT = "(orientation: portrait) and (max-width: 1100px)";
+const upright = () => matchMedia(UPRIGHT).matches;
+export const useUpright = () =>
+  useSyncExternalStore((on) => {
+    const q = matchMedia(UPRIGHT);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, upright);

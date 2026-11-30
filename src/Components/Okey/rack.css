@@ -54,12 +54,24 @@ html:has(.fit) {
   user-select: text;
 }
 
+/* the top row's buttons and what's between them (TopRow), upright the
+   others on a row under it */
 .head {
-  display: flex;
-  justify-content: center;
-  align-items: start;
+  display: grid;
   /* a line of a seat's badges, hanging under it (.seat .badges) */
   padding-bottom: calc(var(--t) * 0.24);
+}
+
+/* the buttons --edge from the screen's edges, the board's padding taken off */
+.head > .top-row {
+  margin: calc(var(--edge) - var(--t) * 0.14)
+    calc(var(--edge) - var(--t) * 0.14) 0;
+}
+
+/* the others as wide as they are between the buttons: where that's more than
+   the row leaves, the tiles get smaller (useTileSize) */
+.top-row .others {
+  flex: none;
 }
 
 .others {
@@ -92,43 +104,8 @@ html:has(.fit) {
   padding: calc(var(--t) * 0.12) 0 calc(var(--t) * 0.3);
 }
 
-/* the site's menu and fullscreen buttons (index.css) go in the corner left
-   of your rack, under its pile; the score sheet, How to play and
-   the table menu in the right one */
-.foot > .corner-room {
-  position: absolute;
-  /* --edge from the screen's edge, the foot's own padding taken off */
-  left: calc(var(--edge) - var(--t) * 0.14);
-  bottom: calc(var(--edge) - var(--t) * 0.14);
-  width: calc(var(--btn) * 2 + 8px);
-  height: var(--btn);
-}
-
-/* the score sheet and the table menu, in the corner under your pile (out
-   of the row: they'd widen it); they open upwards */
 .foot {
   position: relative;
-}
-
-.foot > .controls {
-  position: absolute;
-  /* --edge from the screen's, as the corner on the left (the foot's own
-     padding taken off) */
-  right: calc(var(--edge) - var(--t) * 0.14);
-  bottom: calc(var(--edge) - var(--t) * 0.14);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--t) * 0.1);
-}
-
-/* at the column's left edge, so Take (right of the pile below it) clears the
-   indicator turned beside it */
-.left > .draw {
-  align-self: flex-start;
-  /* its count inside the screen's edge */
-  margin-left: calc(var(--t) * 0.2);
-  margin-block: auto;
 }
 
 /* the draw pile in the middle sits above what's on the table, apart from
@@ -168,19 +145,6 @@ html:has(.fit) {
   text-align: center;
 }
 
-.foot {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: center;
-  align-items: start;
-  gap: calc(var(--t) * 0.3);
-  /* room for the name tab rising out of your rack */
-  padding-top: calc(var(--t) * 0.5);
-  /* that room, and the row's empty ends, let taps through to what's above
-     (the side column's last controls reach down into it on a phone) */
-  pointer-events: none;
-}
-
 .foot > * {
   pointer-events: auto;
 }
@@ -189,13 +153,10 @@ html:has(.fit) {
    a little proud */
 .rack {
   position: relative;
-  --grain: repeating-linear-gradient(
-    92deg,
-    rgba(255, 255, 255, 0.05) 0 2px,
-    transparent 2px 11px,
-    rgba(0, 0, 0, 0.04) 11px 13px,
-    transparent 13px 23px
-  );
+  /* its own layer: its name tab (below) under its tiles */
+  isolation: isolate;
+  /* a line's height in tiles: the tile and the ledge under it */
+  --line: 1.56;
   padding: 0 calc(var(--t) * 0.33);
   border-radius: calc(var(--t) * 0.18);
   background: var(--grain), linear-gradient(#c99560, #9b6536);
@@ -220,7 +181,7 @@ html:has(.fit) {
 
 .rack > .top,
 .rack > .bottom {
-  height: calc(var(--t) * 1.72);
+  height: calc(var(--t) * var(--line));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -355,78 +316,6 @@ html:has(.fit) {
 .playerName.active {
   background: #ffd54f;
   color: #2b2100;
-}
-
-/* the tab is the rack's own wood, its bottom corners curving out into the
-   rack's top edge; on your turn the rack's glow takes it in, cut off at the
-   rack, and its tags turn amber */
-.rack > .playerName,
-.rack > .playerName.active {
-  --r: calc(var(--t) * 0.18);
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: calc(100% - 2px);
-  translate: -50% 0;
-  padding: calc(var(--t) * 0.07) calc(var(--t) * 0.3) calc(var(--t) * 0.05);
-  border-radius: var(--r) var(--r) 0 0;
-  background: var(--grain), linear-gradient(#d8a76f, #c99560);
-  color: #4a2810;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  font-size: calc(var(--t) * 0.34);
-}
-
-.rack > .playerName::before,
-.rack > .playerName::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  width: var(--r);
-  height: var(--r);
-}
-
-.rack > .playerName::before {
-  right: 100%;
-  background: radial-gradient(
-    circle at 0 0,
-    transparent calc(var(--r) - 0.5px),
-    #c99560 var(--r)
-  );
-}
-
-.rack > .playerName::after {
-  left: 100%;
-  background: radial-gradient(
-    circle at 100% 0,
-    transparent calc(var(--r) - 0.5px),
-    #c99560 var(--r)
-  );
-}
-
-.rack.turn > .playerName {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 0 22px 4px rgba(255, 213, 79, 0.55);
-  clip-path: inset(-2em -3em 0 -3em);
-}
-
-.rack > .playerName .badge {
-  margin-left: 0.45em;
-  padding: 0.12em 0.55em;
-  border-radius: 999px;
-  font-size: 0.6em;
-  font-weight: 700;
-  line-height: 1.25;
-  vertical-align: 0.18em;
-  text-shadow: none;
-  background: rgba(74, 40, 16, 0.78);
-  color: #f6e3c4;
-}
-
-.rack.turn > .playerName .badge {
-  background: #ffd54f;
-  color: #3a2600;
 }
 
 /* next to a name: has opened, has drawn; under a seat's name, so the row
@@ -570,14 +459,6 @@ html:has(.fit) {
   line-height: 1;
 }
 
-.rack > .playerName .tilesLeft {
-  top: 50%;
-  /* up against the tab */
-  right: calc(100% + var(--r) * 0.5);
-  translate: 0 -50%;
-  font-size: calc(var(--t) * 0.24);
-}
-
 /* whose turn it is: a soft glow around your rack, and a ring around their
    avatar, a bar over your rack, filling once in the time they wait before
    they may discard (--wait, Rack.jsx) */
@@ -666,11 +547,12 @@ html:has(.fit) {
   animation-name: right-half;
 }
 
+/* along the ledge under the last line: the tiles reach the rack's top */
 .rack > .timer {
   z-index: 1;
   left: calc(var(--t) * 0.33);
   right: calc(var(--t) * 0.33);
-  top: calc(var(--t) * 0.05);
+  bottom: calc(var(--t) * 0.045);
   height: calc(var(--t) * 0.08);
   border-radius: 3px;
   background: #ffd54f;
@@ -704,14 +586,6 @@ html:has(.fit) {
   left: calc(var(--t) * -0.2);
   width: calc(var(--t) * 0.42);
   height: calc(var(--t) * 0.46);
-}
-
-/* as tall as your name's tab, so it stays out of the melds above */
-.rack > .playerName .glass {
-  bottom: 0;
-  left: calc(100% + var(--r) + var(--t) * 0.08);
-  width: calc(var(--t) * 0.55);
-  height: calc(var(--t) * 0.6);
 }
 
 /* a picked tile lifts */
@@ -1027,11 +901,6 @@ html:has(.fit) {
   box-shadow: none;
 }
 
-.rack:has(> .hands > :nth-child(5))::after,
-.rack:has(> .hands > :nth-child(5)) > :is(.top, .bottom, .playerName) {
-  visibility: hidden;
-}
-
 .rack > .hands:has(> :nth-child(7)) .tiles {
   zoom: 0.36;
 }
@@ -1060,6 +929,47 @@ html:has(.fit) {
 
 .ghost .tile {
   outline: 2px dashed #1e90ff;
+}
+
+/* a tile let go on the ledge under a slot lands in that slot: the touch
+   backend finds targets by elementsFromPoint, which counts a pseudo-element
+   as its slot */
+.rack .slot {
+  position: relative;
+}
+
+.rack .slot::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--t) * 0.17);
+}
+
+/* and the first and last of a line, one on the rack's end beside them */
+.rack .slot:is(.first, .last)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: calc(var(--t) * -0.17);
+  width: calc(var(--t) * 0.4);
+}
+
+.rack .slot.first::after {
+  right: 100%;
+}
+
+.rack .slot.last::after {
+  left: 100%;
+}
+
+/* your discard pile, one let go near it: clear of the rack's slots (0.3
+   tiles off, theirs reaching 0.4 past their last) and of the melds (half a
+   tile above), more below beside the rack and outward */
+.foot > .rack ~ .discardPile > .slot::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--t) * -0.5) calc(var(--t) * -0.6) calc(var(--t) * -1)
+    calc(var(--t) * -0.25);
 }
 
 /* where a tile dragged over your rack will land */
@@ -1289,6 +1199,12 @@ html:has(.fit) {
   right: 0;
 }
 
+/* along the top (TopRow), never past the screen's top: its buttons are
+   --edge from it */
+.top-row kbd {
+  top: max(calc(var(--t) * -0.2), calc(2px - var(--edge)));
+}
+
 /* the tile it catches or takes, small, as it may lie on another pile */
 .board .discardPile :is(.catch, .take) .tile {
   --t: var(--mini-t);
@@ -1312,8 +1228,16 @@ html:has(.fit) {
   font-size: calc(var(--btn) * 0.62);
 }
 
-#root:has(.fit) .corner .help-toggle {
-  font-size: calc(var(--btn) * 0.5);
+/* the scores are along the top: their sheet opens downwards (ScoreSheet.css
+   opens it upwards, as the other tables' are at the bottom) */
+.top-end .scores .sheet {
+  top: calc(100% + 6px);
+  bottom: auto;
+  max-height: calc(100dvh - 72px);
+  /* from the button at the screen's right edge, never past its left: a
+     wider sheet (four players' columns on a phone) scrolls across */
+  max-width: calc(100vw - var(--edge) * 2);
+  overflow: auto;
 }
 
 /* a newer version to reload for (in the menu) */
@@ -1335,10 +1259,11 @@ html:has(.fit) {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
+/* along the top (TopRow): it opens downwards */
 .table-menu .menu {
   position: absolute;
   z-index: 30;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
   right: 0;
   white-space: nowrap;
 }
@@ -1499,14 +1424,6 @@ html:has(.fit) {
    in one row along the top, as Batak's. Tiles as wide as the screen allows (a
    finger's width), the draw pile in the middle with the melds, never aside */
 @media (orientation: portrait) and (max-width: 1100px) {
-  .foot {
-    grid-template-columns: 1fr 1fr;
-    gap: 0 calc(var(--t) * 0.3);
-    padding-top: 0;
-    /* the buttons' places are the table's (.fit), not the foot's */
-    position: static;
-  }
-
   /* more seats than a line holds go on a second */
   .board {
     grid-template-columns: minmax(0, 1fr);
@@ -1518,27 +1435,11 @@ html:has(.fit) {
     row-gap: calc(var(--t) * 0.3);
   }
 
-  /* the strip the buttons keep, along the top */
-  .head {
-    padding-top: calc(var(--strip) - var(--t) * 0.14);
-  }
-
-  .foot > .corner-room {
-    top: var(--edge);
-    bottom: auto;
-    left: var(--edge);
-  }
-
-  .foot > .rack {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .foot > .discardPile {
-    grid-row: 1;
-    margin-top: 0;
-    /* room for the name tab above the rack, by the piles' feet */
-    margin-bottom: calc(var(--t) * 0.1);
+  /* between the melds just above it and the rack below: out to the screen's
+     edge and in towards the middle */
+  .foot > .rack ~ .discardPile > .slot::before {
+    inset: calc(var(--t) * -0.1) calc(var(--t) * -0.45) calc(var(--t) * -0.3)
+      calc(var(--t) * -0.7);
   }
 
   /* the piles' counts and dashes inside the screen's edge */
@@ -1546,28 +1447,19 @@ html:has(.fit) {
     margin-inline: var(--edge);
   }
 
-  .foot > .discardPile:first-child {
-    grid-column: 1;
-    justify-self: start;
-  }
-
-  .foot > .rack ~ .discardPile {
-    grid-column: 2;
-    justify-self: end;
-  }
-
   /* both rows as one run of slots, three lines of them */
   .rack {
     display: grid;
     grid-template-columns: repeat(var(--cols), var(--t));
-    grid-auto-rows: calc(var(--t) * 1.72);
+    grid-auto-rows: calc(var(--t) * var(--line));
     justify-content: center;
     align-items: end;
     /* a ledge under each line */
     background:
       repeating-linear-gradient(
-        #0000 0 calc(var(--t) * 1.55),
-        #6f4321 calc(var(--t) * 1.55) calc(var(--t) * 1.72)
+        #0000 0 calc(var(--t) * (var(--line) - 0.17)),
+        #6f4321 calc(var(--t) * (var(--line) - 0.17))
+          calc(var(--t) * var(--line))
       ),
       var(--grain), linear-gradient(#c99560, #9b6536);
   }
@@ -1577,8 +1469,9 @@ html:has(.fit) {
     display: contents;
   }
 
-  /* the last slot reaches over the cells the 26 leave empty on the last
-     line, so a tile let go at the end of the rack lands in it */
+  /* the last slot reaches over the cells a row length not split evenly in
+     three (a ruleset's or a player's own, not the 15 by default) leaves
+     empty on the last line, so a tile let go at the end lands in it */
   .rack > .bottom > :last-child {
     grid-column: span var(--spare);
     width: auto;
@@ -1587,30 +1480,6 @@ html:has(.fit) {
   .rack > .top > *,
   .rack > .bottom > * {
     margin-bottom: calc(var(--t) * 0.17);
-  }
-
-  /* the buttons: the site's two on the left, kept a place by the foot
-     (Board.jsx), the table's on the right, in the one row */
-  .foot > .controls {
-    position: fixed;
-    /* over the piles' counts, for the menu and the scores it opens */
-    z-index: 50;
-    right: var(--edge);
-    top: var(--edge);
-    bottom: auto;
-    flex-direction: row-reverse;
-    gap: 8px;
-  }
-
-  #root:has(.fit) .corner .help-toggle {
-    top: var(--edge);
-    bottom: auto;
-    right: calc(var(--edge) + var(--btn) + 8px);
-  }
-
-  /* beside the scores too, once there are some */
-  #root:has(.fit .controls .scores) .corner .help-toggle {
-    right: calc(var(--edge) + (var(--btn) + 8px) * 2);
   }
 
   /* Take narrower than a finger, its tile and a short word */
@@ -1646,20 +1515,6 @@ html:has(.fit) {
   .board .playerName button,
   .seat .badges button:not(:last-child) {
     margin: 0;
-  }
-
-  /* your tab: its name and the pair on one centre line */
-  .rack > .playerName {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-block: 4px;
-  }
-
-  .rack > .playerName .badges {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   .seat .badges:has(button) {
@@ -1708,11 +1563,6 @@ html:has(.fit) {
     visibility: hidden;
   }
 
-  .rack:has(> .hands)::after,
-  .rack:has(> .hands) > :is(.top, .bottom, .playerName) {
-    visibility: hidden;
-  }
-
   /* a hand's rows trimmed to their tiles, run on as one in as many lines
      as let the tiles be biggest (--hand-t, --per: Rack.jsx's Hands) */
   .rack > .hands {
@@ -1731,18 +1581,6 @@ html:has(.fit) {
 
   .fit .hand .half {
     display: contents;
-  }
-
-  /* the ⋯ and the scores are along the top here: what they open goes
-     downwards */
-  .table-menu .menu,
-  .board .scores .sheet {
-    top: calc(100% + 6px);
-    bottom: auto;
-  }
-
-  .board .scores .sheet {
-    max-height: calc(100dvh - 72px);
   }
 
   /* Take goes: the tile is dragged to the rack; Cancel stays */
@@ -1768,10 +1606,11 @@ html:has(.fit) {
 
   .middle > .side {
     position: absolute;
-    /* down into the piles' row, between Take and Call! and the right pile,
-       over your name tab, not on the melds' last row */
-    inset: auto calc(var(--t) + 14px) calc(var(--t) * -0.9)
-      calc(var(--edge) + 96px);
+    /* a box down in the piles' row, between Call! and the right pile, over
+       your name tab, as tall as the lines need: the rest grows upward over
+       the melds, never down onto the rack */
+    inset: auto calc(var(--t) * 1.9 + 6px) calc(var(--t) * -0.9)
+      calc(var(--t) * 3.2 + 12px);
     max-width: none;
     z-index: 3;
   }
@@ -1794,13 +1633,13 @@ html:has(.fit) {
     font-size: 13px;
   }
 
-  /* never past two lines: the claim, being the one that needs an answer,
+  /* never past four lines: the claim, being the one that needs an answer,
      hides the permanent lines (the message, your takes) until it's
      settled, when they come back; the takes get one */
   .middle > .side .round > small {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
     overflow: hidden;
   }
 
@@ -1828,16 +1667,13 @@ html:has(.fit) {
     --mz: 0.92;
   }
 
-  /* the round between the buttons along the top: its number and its rule
-     on a line (or two), the example under */
-  .round .what {
-    position: fixed;
-    z-index: 4;
-    top: 2px;
-    left: calc(var(--edge) + var(--btn) * 2 + 8px);
-    /* the three buttons' left edge: the last one has no gap beyond it */
-    right: calc(var(--edge) + var(--btn) * 3 + 16px);
-    height: calc(var(--strip) - 4px);
+  /* the round between the buttons along the top (TopRow): its number and
+     its rule on a line (or two), the example under */
+  .top-row .round {
+    min-width: 0;
+  }
+
+  .top-row .what {
     display: flex;
     flex-flow: row wrap;
     align-content: center;
@@ -1853,25 +1689,55 @@ html:has(.fit) {
 
   /* the number, the rule in the desktop's yellow (as big as the strip lets
      it be) and the example, a line each whatever the rule */
-  .round .what .num,
-  .round .what .name {
+  .top-row .what .num,
+  .top-row .what .name {
     flex: 0 0 100%;
   }
 
-  .round .what .name {
+  .top-row .what .name {
     font-size: 11px;
   }
 
   /* a group each, wrapping, the tiles smaller where there are two or more */
-  .round .what .example {
+  .top-row .what .example {
     --t: 13px;
     flex: 0 0 100%;
     gap: 2px 3px;
     margin: 2px 0 0;
   }
 
-  .round .what .example:has(> :only-child) {
+  .top-row .what .example:has(> :only-child) {
     --t: 16px;
+  }
+
+  /* the score sheet narrow enough for a phone: each column's head its
+     player's avatar, the name only read out, and a round's melds a line each */
+  .top-end .scores thead i {
+    width: 1.9em;
+    height: 1.9em;
+    margin: 0;
+    display: inline-grid;
+    place-items: center;
+    vertical-align: middle;
+    color: #fff;
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  .top-end .scores thead i b {
+    display: inline;
+  }
+
+  .top-end .scores thead .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .top-end .scores tbody th .part {
+    display: block;
   }
 
   /* Call! on its pile's foot, in the row of the piles */
@@ -1894,7 +1760,7 @@ html:has(.fit) {
    its rule and the example in one row, the example's tiles big enough to
    read */
 @media (orientation: portrait) and (min-width: 601px) and (max-width: 1100px) {
-  .round .what {
+  .top-row .what {
     flex-flow: row wrap;
     align-items: baseline;
     column-gap: 10px;
@@ -1902,17 +1768,17 @@ html:has(.fit) {
     white-space: nowrap;
   }
 
-  .round .what .num,
-  .round .what .name {
+  .top-row .what .num,
+  .top-row .what .name {
     flex: none;
   }
 
-  .round .what .name {
+  .top-row .what .name {
     font-size: 13px;
   }
 
-  .round .what .example,
-  .round .what .example:has(> :only-child) {
+  .top-row .what .example,
+  .top-row .what .example:has(> :only-child) {
     --t: 26px;
     flex: none;
     flex-wrap: nowrap;
@@ -1994,7 +1860,7 @@ div.flights > * {
 }
 
 .rack .slot.aside > .tile {
-  translate: calc(var(--t) * var(--dx)) calc(var(--t) * 1.72 * var(--dy));
+  translate: calc(var(--t) * var(--dx)) calc(var(--t) * var(--line) * var(--dy));
 }
 
 /* While a tile is held over the rack, its tiles leave the pointer to the

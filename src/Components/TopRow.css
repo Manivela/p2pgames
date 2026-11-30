@@ -1,0 +1,26 @@
+/* TopRow.jsx: the site's buttons, what the table puts between, the table's
+   buttons; the ends as wide as their buttons, the middle the rest */
+.top-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.top-start,
+.top-end {
+  display: flex;
+  gap: 8px;
+}
+
+/* what the end's buttons open (a menu, a sheet) lies over the table below */
+.top-end {
+  position: relative;
+  z-index: 50;
+}
+
+.top-middle {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}

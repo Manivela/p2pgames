@@ -66,6 +66,12 @@
   box-shadow: inset 0 -1px #e0e0e0;
 }
 
+/* a table may put each player's initial in it, for where it shows their
+   avatar instead (Okey's, upright) */
+.scores thead i b {
+  display: none;
+}
+
 .scores thead i {
   display: inline-block;
   width: 0.65em;
@@ -147,4 +153,22 @@
 /* the names level whether a title hangs under them or not */
 .scores thead th {
   vertical-align: top;
+}
+
+/* a line between the columns, as a spreadsheet's: a shadow, as a sticky
+   cell's border scrolls away with a collapsed table's */
+.scores td {
+  box-shadow: inset 1px 0 #e0e0e0;
+}
+
+.scores thead th + th {
+  box-shadow:
+    inset 0 -1px #e0e0e0,
+    inset 1px 0 #e0e0e0;
+}
+
+.scores tfoot td {
+  box-shadow:
+    inset 0 2px #222,
+    inset 1px 0 #e0e0e0;
 }

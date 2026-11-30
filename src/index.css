@@ -117,10 +117,9 @@ form[action$="destroy"] button {
   width: 100%;
 }
 
-/* the menu and fullscreen buttons, top left on a page with no table. The
-   Okey table keeps a corner free for them and sizes them like its own
-   buttons (--t, rack.css), as the other tables do at the bottom left
-   (table.css); elsewhere they're 40px squares 4px from the edges */
+/* the menu and fullscreen buttons, top left where no table's top row holds
+   them (TopRow.jsx, Okey's so far): the other tables keep them at the
+   bottom left (table.css), sized like their own buttons (--t) */
 .corner {
   position: fixed;
   z-index: 201;
@@ -130,14 +129,9 @@ form[action$="destroy"] button {
   gap: 8px;
 }
 
-/* at the Okey table, in the corner left of your rack it keeps for them
-   (Board.jsx measures it), so the top is all players */
-#root:has(.fit) .corner {
-  top: var(--corner-top, var(--edge));
-  left: var(--corner-left, var(--edge));
-}
-
-.corner button {
+/* or at the start of a table's top row (TopRow.jsx) */
+.corner button,
+.top-row > div > button {
   width: max(var(--t, 57px) * 0.7, 44px);
   height: max(var(--t, 57px) * 0.7, 44px);
   display: grid;
@@ -147,10 +141,17 @@ form[action$="destroy"] button {
 }
 
 /* ?, a letter where the others are icons, as big */
-.corner .help-toggle {
+.corner .help-toggle,
+.top-row .help-toggle {
   font-size: calc(var(--t, 57px) * 0.34);
   font-weight: 700;
   line-height: 1;
+}
+
+/* in a table's top row, half its button: index.css loads after the tables'
+   own styles, so this is where it's said */
+.top-row .help-toggle {
+  font-size: calc(var(--btn) * 0.5);
 }
 
 /* At every table the same: the site's buttons in the bottom left corner,
@@ -162,7 +163,7 @@ form[action$="destroy"] button {
   gap: 8px;
 }
 
-#root:has(.fit, .tb-fit) .corner .help-toggle {
+#root:has(.tb-fit) .corner .help-toggle {
   position: fixed;
   right: calc(var(--edge) + var(--btn) + 8px);
   bottom: var(--edge);
@@ -172,6 +173,7 @@ form[action$="destroy"] button {
 .board button:not(:where(.menu, .dialog, .layer) button, :where(.avatar)),
 .scores > summary,
 #root:has(.fit, .tb-fit) .corner button,
+.top-row > div > button,
 .tb-menu > .dots {
   border: none;
   border-radius: 999px;
@@ -187,8 +189,9 @@ form[action$="destroy"] button {
 }
 
 #root:has(.fit, .tb-fit) .corner button,
+.top-row > div > button,
 .tb-menu > .dots,
-.foot > .controls :is(summary, .dots) {
+.top-row .top-end :is(summary, .dots) {
   width: var(--btn);
   height: var(--btn);
   padding: 0;

@@ -104,14 +104,17 @@ async function sitDown(page, { name = "Ayşe", room, sit = true } = {}) {
   return room;
 }
 
-// my rack's slot i (13 to a row)
+// slots to a rack row, wide (game.js rowOf)
+const ROW = 15;
+
+// my rack's slot i
 const slot = (page, i) =>
   page
     .locator(".rack:not(.mini)")
     .first()
-    .locator(i < 13 ? ".top" : ".bottom")
+    .locator(i < ROW ? ".top" : ".bottom")
     .locator(":scope > *")
-    .nth(i % 13);
+    .nth(i % ROW);
 
 // The held tile moved there. A browser repeats dragover while the mouse
 // rests, and react-dnd takes one hover a frame, dropping those in between;
@@ -222,8 +225,9 @@ test("before you sit, everything fits", async ({ page }) => {
 // indicator, and the side column clear of your rack and discard pile,
 // under an example of two groups of four and a claim on the discard, and
 // at the round's end under a long last turn; and with every line it can
-// show at once (two claims, your takes, a wrong call), risen into the
-// corner the three others leave free, shrunk only a little
+// show at once (two claims, your takes, a wrong call), shrunk to fit: the
+// corner above it holds the scores (TopRow), so it can't rise. The worst
+// case, its room still to win back (a message's own row)
 for (const [width, height] of [
   [800, 290],
   [915, 330],
@@ -255,12 +259,9 @@ for (const [width, height] of [
     });
     await expect(page.locator(".round small:visible")).toHaveCount(3);
     const side = page.locator(".side");
-    // risen, and shrunk only a little: the piles stand 0.4 tile higher, clear
-    // of the 44px buttons in the corners
     expect(
       Number((await side.evaluate((e) => e.style.zoom)) || 1),
-    ).toBeGreaterThan(0.8);
-    expect(await side.evaluate((e) => e.style.marginTop)).toMatch(/^-/);
+    ).toBeGreaterThan(0.75);
     expect(await table(page, "sideClear")).toBeGreaterThanOrEqual(0);
     expect(await table(page, "check")).toEqual({ overlaps: [], offscreen: [] });
     await table(page, "playToEnd");
@@ -317,7 +318,7 @@ test("a tap on the tea glass pours the next drink", async ({ page }, info) => {
   anySize(info);
   await sitDown(page);
   await stages.play(page);
-  const drink = (fill, at = ".rack") =>
+  const drink = (fill, at = ".foot > .playerName") =>
     expect(
       page.locator(`${at} .glass:not(.idle) [fill="url(#tea-glass-${fill})"]`),
     );
@@ -1648,8 +1649,18 @@ test("picked tiles from both rows each stay in their row", async ({
   anySize(info);
   await sitDown(page);
   await table(page, "start", 4);
+  // the top row's last tile to the bottom row's first
+  await page.evaluate((ROW) => {
+    const s = window.okey.get();
+    const hand = [...s.players[0].hand];
+    [hand[ROW], hand[ROW - 1]] = [hand[ROW - 1], null];
+    window.okey.set({
+      ...s,
+      players: s.players.map((p, i) => (i ? p : { ...p, hand })),
+    });
+  }, ROW);
   const before = await handIds(page);
-  for (const i of [2, 13]) await slot(page, i).locator(".tile").click();
+  for (const i of [2, ROW]) await slot(page, i).locator(".tile").click();
   // held by the top one, 4 slots right: the bottom one comes 4 along too
   const from = await slot(page, 2).locator(".tile").boundingBox();
   const to = await slot(page, 6).boundingBox();
@@ -1657,14 +1668,14 @@ test("picked tiles from both rows each stay in their row", async ({
   await page.mouse.down();
   await holdAt(page, to.x + to.width / 2, to.y + to.height / 2);
   await expect(slot(page, 6)).toHaveClass(/over/);
-  await expect(slot(page, 17)).toHaveClass(/over/);
+  await expect(slot(page, ROW + 4)).toHaveClass(/over/);
   await page.mouse.up();
   await expect
     .poll(async () => {
       const ids = await handIds(page);
-      return [ids[6], ids[17]];
+      return [ids[6], ids[ROW + 4]];
     })
-    .toEqual([before[2], before[13]]);
+    .toEqual([before[2], before[ROW]]);
 });
 
 // the pick goes with the round: its end shows the hands unpicked
@@ -1732,18 +1743,18 @@ test("a tile held over a gap drops into it, past the tile slid there", async ({
   await sitDown(page);
   await table(page, "start", 4);
   // a gap at slot 3: its tile to the bottom row
-  await page.evaluate(() => {
+  await page.evaluate((ROW) => {
     const s = window.okey.get();
     const hand = [...s.players[0].hand];
-    hand[hand.indexOf(null, 13)] = hand[3];
+    hand[hand.indexOf(null, ROW)] = hand[3];
     hand[3] = null;
     window.okey.set({
       ...s,
       players: s.players.map((p, i) => (i ? p : { ...p, hand })),
     });
-  });
+  }, ROW);
   const before = await handIds(page);
-  const held = before.findIndex((t, i) => i >= 13 && t);
+  const held = before.findIndex((t, i) => i >= ROW && t);
   const at = async (i) => {
     const b = await slot(page, i).boundingBox();
     await holdAt(page, b.x + b.width / 2, b.y + b.height / 2);
@@ -1769,7 +1780,7 @@ test("a box drawn on the rack picks the tiles in it", async ({
   await table(page, "start", 4);
   const hand = await handIds(page);
   // from an empty slot in the bottom row, up and across to slot 2's middle
-  const empty = hand.findIndex((t, i) => i >= 13 && !t);
+  const empty = hand.findIndex((t, i) => i >= ROW && !t);
   const a = await slot(page, empty).boundingBox();
   const b = await slot(page, 2).boundingBox();
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -1781,9 +1792,9 @@ test("a box drawn on the rack picks the tiles in it", async ({
   const picked = await page
     .locator(".rack .tile.selected")
     .evaluateAll((els) => els.map((el) => el.dataset.tileId));
-  const lo = Math.min(empty % 13, 2);
-  const hi = Math.max(empty % 13, 2);
-  const inBox = hand.filter((t, i) => t && i % 13 >= lo && i % 13 <= hi);
+  const lo = Math.min(empty % ROW, 2);
+  const hi = Math.max(empty % ROW, 2);
+  const inBox = hand.filter((t, i) => t && i % ROW >= lo && i % ROW <= hi);
   expect(picked.sort()).toEqual(inBox.sort());
 });
 
@@ -2006,7 +2017,7 @@ test("your name is remembered, and changed in the menu", async ({
   const tab = await page.context().newPage();
   await tab.goto(`/${room}/okey`);
   await expect(tab.getByRole("button", { name: SIT })).toHaveCount(0);
-  await expect(tab.locator(".rack > .playerName")).toHaveText("Ayşe");
+  await expect(tab.locator(".foot > .playerName")).toHaveText("Ayşe");
   await tab.getByRole("button", { name: SITE_MENU }).click();
   const mine = (p) => p.locator(".site-menu .here .me");
   await expect(mine(tab)).toContainText("Ayşe");
@@ -2015,7 +2026,7 @@ test("your name is remembered, and changed in the menu", async ({
   await page.getByRole("button", { name: RENAME }).click();
   await field.fill("Ayşe K");
   await field.press("Enter");
-  await expect(tab.locator(".rack > .playerName")).toHaveText("Ayşe K");
+  await expect(tab.locator(".foot > .playerName")).toHaveText("Ayşe K");
   await expect(mine(tab)).toContainText("Ayşe K");
   expect(
     await tab.evaluate(() => JSON.parse(localStorage.user).state.currentUser),

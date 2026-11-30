@@ -126,6 +126,10 @@ test("101: the sets and runs as they lie on the rack count as the opening would"
   });
   assert.equal(okey.rackPoints(across(12), 2), 9);
   assert.equal(okey.rackPoints(across(13), 2), 0);
+  // upright, a line's end on your screen: lines of ten
+  const upright = (from) => okey.withLine(across(from), 2, 10);
+  assert.equal(okey.rackPoints(upright(7), 2), 9);
+  assert.equal(okey.rackPoints(upright(8), 2), 0);
   // 12-13-1 counts only where runs wrap (wrapRuns)
   const wrapping = holding(s, 1, ["red12-0", "red13-0", "red1-0"]);
   assert.equal(okey.rackPoints(wrapping, 1), 0);

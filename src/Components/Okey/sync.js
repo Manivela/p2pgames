@@ -27,6 +27,8 @@ function parts(s) {
         "caught",
         "calls",
         "rowSlots",
+        // your rack's lines on your screen (game.lineOf): this device's own
+        "line",
       ]),
     ),
     turn: omit(s, ["deal", "players", "message", "drawPile", "rules", "setup"]),

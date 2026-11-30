@@ -27,6 +27,8 @@ export {
   previous,
   restore,
   rowOf,
+  lineOf,
+  withLine,
   seat,
   seatAt,
   setRow,
@@ -462,13 +464,15 @@ function asLaid(row, ind, wrapRuns) {
   return best[row.length];
 }
 
-// the tiles side by side on a rack, group by group: an empty slot or a
-// row's end (every `row` slots) separates them
-export function groupsOf(slots, row) {
+// the tiles side by side on a rack, group by group: an empty slot or the
+// end of a line as the owner's screen shows it (every `line` slots, lineOf)
+// separates them, so what's laid is what they see laid out, never regrouped
+// across a line's end (upright, a run of more than ten goes down as two)
+export function groupsOf(slots, line) {
   const groups = [];
   slots.forEach((t, i) => {
     if (!t) return;
-    if (i % row === 0 || !slots[i - 1]) groups.push([]);
+    if (i % line === 0 || !slots[i - 1]) groups.push([]);
     groups.at(-1).push(t);
   });
   return groups;
@@ -478,7 +482,7 @@ export function groupsOf(slots, row) {
 // the opening counts them
 export const rackPoints = (state, player) =>
   sum(
-    groupsOf(seat(state, player)?.hand ?? [], game.rowOf(state, player)).map(
+    groupsOf(seat(state, player)?.hand ?? [], game.lineOf(state, player)).map(
       (g) => asLaid(g, state.okeyTile, wrap(state)).total,
     ),
   );
@@ -502,7 +506,7 @@ function openingOf(state, player, ids, withPairs) {
   const hand = seat(state, player).hand;
   const groups = groupsOf(
     hand.map((t) => (ids.includes(t?.id) ? t : null)),
-    game.rowOf(state, player),
+    game.lineOf(state, player),
   );
   const laid = groups.map((g) => asLaid(g, ind, wrap(state)));
   const melds = laid.flatMap((l) => l.melds);
@@ -611,7 +615,7 @@ export function meldsToLay(state, player) {
           ? without
           : kept;
       }, tiles);
-    return groupsOf(hand, game.rowOf(state, player))
+    return groupsOf(hand, game.lineOf(state, player))
       .flatMap((g) => asLaid(g, ind, wrap(state)).melds)
       .flatMap((m) => needed(m).map((t) => t.id));
   }
@@ -719,7 +723,7 @@ export function takeBack(state, player, tileId, toIndex) {
   s.melds[k].tiles.splice(i, 1);
   const me = seat(s, player);
   const tile = { ...tiles[i], source: `hand-${player}`, hidden: false };
-  me.hand = game.placeTiles(me.hand, game.rowOf(s, player), [tile], toIndex);
+  me.hand = game.placeTiles(me.hand, game.lineOf(s, player), [tile], toIndex);
   game.unlog(s, "added", tileId);
   return s;
 }
@@ -962,7 +966,7 @@ export function claimDiscard(state, player, slot = null) {
   const me = seat(s, player);
   const placed = game.placeAround(
     me.hand,
-    game.rowOf(state, player),
+    game.lineOf(state, player),
     [tile],
     slot,
     tile.id,
@@ -971,7 +975,7 @@ export function claimDiscard(state, player, slot = null) {
   me.hand = placed.hand;
   // its penalty tile beside it, both moved along the rack from then on as
   // any tile (game.moveTiles); won, each lands where it is (resolveOffer)
-  const row = game.rowOf(state, player);
+  const row = game.lineOf(state, player);
   const penalty = penaltySlot(placed.hand, placed.slot, row);
   me.claim = { id: offer.id, slot: placed.slot, penalty };
   return s;
@@ -983,7 +987,7 @@ export function collectInbox(state, player) {
   if (!seat(state, player)?.inbox?.length) return;
   const s = cloneDeep(state);
   const me = seat(s, player);
-  me.hand = intoHand(me.hand, me.inbox, game.rowOf(s, player));
+  me.hand = intoHand(me.hand, me.inbox, game.lineOf(s, player));
   me.inbox = [];
   return s;
 }

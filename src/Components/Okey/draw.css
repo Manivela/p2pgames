@@ -1,0 +1,25 @@
+/* the draw pile and the indicator beside it: their bottom edges level, the
+   least space apart */
+.draw {
+  align-items: end;
+  gap: calc(var(--t) * var(--s1));
+}
+
+/* the pile's depth inside its box, so the box ends where the pile does */
+.draw > .stack {
+  margin-right: var(--pile-depth);
+  margin-bottom: var(--pile-depth);
+}
+
+.draw > .indicator {
+  margin-bottom: calc(var(--t) * var(--tile-edge));
+}
+
+/* set aside (usePileAside), at the top of its column, at its left edge (its
+   count inside the screen's): Take and Call!, rising out of the row below,
+   have the rest of it */
+.left > .draw {
+  align-self: flex-start;
+  margin-left: calc(var(--t) * var(--s3));
+  margin-bottom: auto;
+}

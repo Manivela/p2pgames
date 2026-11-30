@@ -37,7 +37,9 @@ export function placeTiles(hand, row, tiles, toIndex, held = tiles[0]?.id) {
     return Object.entries(rows).reduce((h, [r, group]) => {
       const lead =
         group.find((t) => t.id === held) ?? _.minBy(group, (t) => at(t.id));
-      const col = _.clamp((at(lead.id) % row) + shift, 0, row - 1);
+      // a short last line (rows not split evenly into lines) ends early
+      const width = Math.min(row, hand.length - r * row);
+      const col = _.clamp((at(lead.id) % row) + shift, 0, width - 1);
       return placeTiles(h, row, group, r * row + col, lead.id);
     }, hand);
   }
@@ -65,13 +67,16 @@ export function placeTiles(hand, row, tiles, toIndex, held = tiles[0]?.id) {
   for (const block of [spaced, moving]) {
     const k = block.length;
     const rowStart = toIndex - (toIndex % row);
-    const [lo, hi] = k <= row ? [rowStart, rowStart + row] : [0, h.length];
+    // a short last line (rows not split evenly into lines) ends early
+    const rowEnd = Math.min(rowStart + row, h.length);
+    const fits = k <= rowEnd - rowStart;
+    const [lo, hi] = fits ? [rowStart, rowEnd] : [0, h.length];
     const offset = Math.max(
       0,
       block.findIndex((t) => t?.id === held),
     );
     const start = Math.min(Math.max(toIndex - offset, lo), hi - k);
-    const room = k <= row && makeRoom(h, lo, hi, start, k, from);
+    const room = fits && makeRoom(h, lo, hi, start, k, from);
     if (!room && block !== moving) continue;
     const to = block.map((_, j) => start + j);
     const out = room || h;
@@ -141,9 +146,21 @@ const handTile = (tile, player) => ({
   source: `hand-${player}`,
 });
 
-// slots a rack row has: the player's own (setRow), the ruleset's, or 13
+// slots a rack row has: the player's own (setRow), the ruleset's, or 15
 export const rowOf = (state, player) =>
-  seat(state, player)?.rowSlots ?? state.rules?.rowSlots ?? 13;
+  seat(state, player)?.rowSlots ?? state.rules?.rowSlots ?? 15;
+
+// slots to a line of a player's rack as their own screen shows it: a row,
+// or held upright both rows running on in shorter lines (rack.css). Tiles
+// slide, land and group along these lines (groupsOf). The seat's `line`, set on its
+// owner's device only (withLine, OkeyContext), never shared (sync.js): a
+// bot's rack, or anyone's elsewhere, goes by its rows.
+export const lineOf = (state, player) =>
+  seat(state, player)?.line ?? rowOf(state, player);
+export const withLine = (state, player, line) => ({
+  ...state,
+  players: state.players.map((p) => (p.id === player ? { ...p, line } : p)),
+});
 
 // ids: optional fixed hand (tile ids, null for a gap) instead of a random
 // one; `slots`: the rack's, both rows
@@ -450,7 +467,7 @@ export function drawTile(state, player, tile, toIndex) {
 
   myPlayer.hand = placeTiles(
     myPlayer.hand,
-    rowOf(state, player),
+    lineOf(state, player),
     [handTile(tile, player)],
     toIndex,
   );
@@ -531,7 +548,7 @@ export function moveTiles(state, player, ids, toIndex, held, waiting) {
     waiting?.penalty?.tile,
   ].filter((t) => t && ids.includes(t.id));
   if (!tiles.length) return;
-  const row = rowOf(state, player);
+  const row = lineOf(state, player);
   if (!waiting) {
     myPlayer.hand = placeTiles(myPlayer.hand, row, tiles, toIndex, held);
     return newState;

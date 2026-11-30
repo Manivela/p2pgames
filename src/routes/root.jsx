@@ -3,7 +3,6 @@ import {
   Fragment,
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useState,
 } from "react";
@@ -11,12 +10,12 @@ import { useParams } from "react-router-dom";
 import { useDoc, useWebRtc } from "../vendor/y-react";
 import { signalingServers, peerOpts, webrtc } from "../constants";
 import Awareness from "../Components/Awareness";
-import HowToPlay, { RULES, usePlaying } from "../Components/HowToPlay";
+import { usePlaying } from "../Components/HowToPlay";
+import { Help, SiteButtons } from "../Components/SiteButtons";
 import Menu, { useRoomGame } from "../Components/Menu";
 import Okey from "../Components/Okey";
 import { useRoomSync } from "../hooks/useRoom";
-import { useLanguage } from "../hooks/useStore";
-import { t } from "../i18n";
+import { useLanguage, useSiteButtons } from "../hooks/useStore";
 
 // the games a room plays, by the room's `game` (Menu.jsx's useRoomGame),
 // Okey till another's picked; the rest loaded once one's played
@@ -158,16 +157,14 @@ function RoomSync() {
   return null;
 }
 
+const closeMenu = () => useSiteButtons.setState({ menu: false });
+
 export default function Root() {
-  // the menu, from the button in the corner: opened afresh each time
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-  // the game's How to play, from ? (at a table, beside its ⋯: index.css)
+  // the menu, from ☰ (SiteButtons.jsx): opened afresh each time
+  const menuOpen = useSiteButtons((s) => s.menu);
   const [game] = useRoomGame();
   const Game = GAMES[game];
-  const [help, setHelp] = useState(false);
   const playing = usePlaying((s) => s.mode);
-  const helps = game in RULES;
   // nothing to pick, nor a game shown, till the room's is known: someone
   // joining would see Okey first, or take the room there
   const known = useKnown();
@@ -199,63 +196,12 @@ export default function Root() {
       <Awareness />
       <RoomSync />
       {menuOpen && <Menu onClose={closeMenu} />}
-      {/* the corner buttons, on every page: where each table keeps them */}
+      {/* the site's buttons and ?, where each table keeps them: hidden
+          while a table's top row holds them (SiteButtons.css) */}
       <div className="corner">
-        <button
-          className="menu-toggle"
-          aria-label={t("Menu")}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-          >
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-        </button>
-        {/* iPhone Safari has no fullscreen for pages, so no button there */}
-        {document.fullscreenEnabled && (
-          <button
-            className="fullscreen-toggle"
-            aria-label={t("Fullscreen")}
-            title={t("Fullscreen")}
-            onClick={() =>
-              document.fullscreenElement
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-            }
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-            >
-              <path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" />
-            </svg>
-          </button>
-        )}
-        {helps && (
-          <button
-            className="help-toggle"
-            aria-label={t("How to play")}
-            title={t("How to play")}
-            onClick={() => setHelp(true)}
-          >
-            ?
-          </button>
-        )}
+        <SiteButtons />
+        <Help />
       </div>
-      {helps && help && (
-        <HowToPlay game={game} mode={playing} onClose={() => setHelp(false)} />
-      )}
       <div id="detail">
         <Caught key={game}>
           <Suspense fallback={<>...</>}>
