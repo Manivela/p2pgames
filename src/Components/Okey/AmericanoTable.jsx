@@ -249,7 +249,7 @@ export function RoundInfo() {
           {t(
             `${wanting.map((p) => p.user.name).join(", ")} ${
               wanting.length > 1 ? "want" : "wants"
-            } ${from.user?.name}'s ${
+            } ${from.user?.name ?? from.awayName}'s ${
               offered.rank === "👌"
                 ? "fake okey"
                 : offered.name.replace(/^([a-z]+)/, "$1 ")

@@ -1,0 +1,67 @@
+/* Dev only (outlines() in the console, Board.jsx): the table's areas each
+   outlined in a colour of its own, to see what holds what; dashed where
+   it's the melds or a message */
+:root[data-outlines] {
+  --outline: calc(2 * var(--hairline));
+  --inside: calc(-1 * var(--outline));
+}
+
+/* the buttons along the top, both ends */
+:root[data-outlines] .top-row > :is(.top-start, .top-end) {
+  outline: var(--outline) solid #00ff9d !important;
+  outline-offset: var(--inside);
+}
+
+/* the seats */
+:root[data-outlines] .board .head .others {
+  outline: var(--outline) solid #00e5ff !important;
+  outline-offset: var(--inside);
+}
+
+/* the round: which, and what opens it */
+:root[data-outlines] .board .round .what {
+  outline: var(--outline) solid #ff4d4d !important;
+  outline-offset: var(--inside);
+}
+
+/* the side column, and the messages in it */
+:root[data-outlines] .board .middle > .side {
+  outline: var(--outline) solid #ff9100 !important;
+  outline-offset: var(--inside);
+}
+
+:root[data-outlines] .board .round > small {
+  outline: var(--outline) dashed #ff00ff !important;
+  outline-offset: var(--inside);
+}
+
+/* the melds */
+:root[data-outlines] .board .melds {
+  outline: var(--outline) dashed #7cfc00 !important;
+  outline-offset: var(--inside);
+}
+
+/* the draw pile and the indicator */
+:root[data-outlines] .board .draw {
+  outline: var(--outline) solid #b388ff !important;
+  outline-offset: var(--inside);
+}
+
+/* your piles either side of your rack, Take and Call! on them */
+:root[data-outlines] .board .foot > .discardPile {
+  outline: var(--outline) solid #ff66b2 !important;
+  outline-offset: var(--inside);
+}
+
+:root[data-outlines] .board .discardPile :is(.catch, .take) {
+  outline: var(--outline) solid #ff0 !important;
+  outline-offset: var(--inside);
+}
+
+/* the labels and what comes and goes, around them */
+:root[data-outlines]
+  .board
+  :is(.count, kbd, .badge, .tilesLeft, .glass, .timer, .partnerMark) {
+  outline: var(--outline) solid #fff !important;
+  outline-offset: 0;
+}

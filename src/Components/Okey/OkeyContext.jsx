@@ -20,6 +20,7 @@ import { signalingServers, peerOpts } from "../../constants";
 import { BUILD, useSiteBuild } from "../../version";
 import { useKnock } from "../knock";
 import { useRecord } from "../Stats/store";
+import { worstCase } from "./worst";
 
 // what's still yours to do on your rack while a ready check holds the
 // table: arrange it, flip a tile, take in tiles won before it
@@ -171,6 +172,22 @@ export function OkeyProvider({ children }) {
     window.okey = {
       get: () => readState(map),
       set: (value) => writeState(map, readState(map), value),
+      // the most crowded table the game can come to, at a moment (worst.js),
+      // for a seat: yours; watching, seat 1, where you sit first if there's
+      // no game yet (an empty room, a lobby)
+      worst: (moment, seat = me) => {
+        const now = readState(map);
+        let s = now ?? okey.initialState;
+        if (seat === undefined) {
+          seat = 1;
+          const sat =
+            s.gameState !== "play" && okey.sit(s, 1, currentUser, localID);
+          if (sat && typeof sat !== "string") s = sat;
+        }
+        writeState(map, now, worstCase(s, seat, moment));
+      },
+      // an ordinary table, its third round, your turn (worst.js)
+      typical: (seat) => window.okey.worst("typical", seat),
     };
   }
 

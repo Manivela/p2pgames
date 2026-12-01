@@ -918,7 +918,7 @@ export function drawTile(
 }
 
 // one id per discard, so a claim made before the draw matches its offer
-const offerId = (s) => `${s.round}.${s.discards ?? 0}`;
+export const offerId = (s) => `${s.round}.${s.discards ?? 0}`;
 
 // The discard the others can claim: the offer once the player whose turn it
 // is draws from the pile; before that, the previous discard they could still
@@ -1356,7 +1356,7 @@ export function catchDiscard(state, player, now = Date.now()) {
     return s;
   }
   me.caught = [...(me.caught ?? []), tile.id];
-  s.message = `${me.user?.name} called ${from.user?.name}'s tile: +${s.rules.catchPenalty}`;
+  s.message = `${me.user?.name} called ${from.user?.name ?? from.awayName}'s tile: +${s.rules.catchPenalty}`;
   return s;
 }
 

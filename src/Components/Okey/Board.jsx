@@ -17,6 +17,20 @@ import "./rack.css";
 import "./draw.css";
 import "./foot.css";
 import "./foot.float.css";
+
+// dev only: outlines() in the console outlines the table's areas
+// (outlines.css), outlines(false) takes them off; kept on this device
+if (import.meta.env.DEV) {
+  import("./outlines.css");
+  const root = document.documentElement;
+  const show = (on) => {
+    root.toggleAttribute("data-outlines", on);
+    localStorage.setItem("outlines", on ? "1" : "");
+    return on;
+  };
+  window.outlines = (on = !root.hasAttribute("data-outlines")) => show(on);
+  show(localStorage.getItem("outlines") === "1");
+}
 import { t } from "../../i18n";
 import TableMenu from "./TableMenu";
 import { Lobby } from "./GameSettings";
