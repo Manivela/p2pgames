@@ -1,0 +1,43 @@
+/* Every size the CSS uses, named for its job, its reason beside it
+   (stylelint.config.js holds the rules). */
+:root {
+  /* The table's, in tiles: numbers to multiply its tile by where they're
+     used, calc(var(--t) * var(--s3)). A tile's width, --t, is each table's
+     own (Okey's useTileSize, Table's) and smaller inside some parts (the
+     others' piles, the round's hands), so a size is worked out only where
+     it's used. Every space, radius and type size on a table is one of
+     these steps. */
+  --s1: 0.06; /* the least that still shows two things apart */
+  --s2: 0.12;
+  --s3: 0.2;
+  --s4: 0.3;
+  --s5: 0.4;
+  --s6: 0.5;
+  --s7: 0.7;
+
+  /* a tile's thickness: the darker edge under its face (tile.css) */
+  --tile-edge: 0.055;
+
+  /* The chrome's, in pixels: the same on every screen */
+  --hairline: 1px;
+  /* buttons never nearer each other than this (Apple's HIG) */
+  --apart: 8px;
+  /* a pill's ends round, whatever its height */
+  --pill: 999px;
+  /* the draw pile's depth: three tiles' edges under its top one, each 2px
+     across and down (rack.css's .stack .tile) */
+  --pile-depth: 6px;
+  /* whose turn it is: the glow round their rack and its tab, and as far as
+     it reaches */
+  --glow-blur: 26px;
+  --glow-spread: 6px;
+  --glow-reach: calc(var(--glow-blur) + var(--glow-spread));
+  /* your rack's wood grain, its tab's too */
+  --grain: repeating-linear-gradient(
+    92deg,
+    rgba(255, 255, 255, 0.05) 0 2px,
+    transparent 2px 11px,
+    rgba(0, 0, 0, 0.04) 11px 13px,
+    transparent 13px 23px
+  );
+}

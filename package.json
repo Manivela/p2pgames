@@ -16,7 +16,7 @@
     "test:run": "vitest run",
     "check": "vitest run && npm run lint && vite build",
     "test:e2e": "e2e/docker.sh",
-    "lint": "eslint src e2e functions *.js"
+    "lint": "eslint src e2e functions *.js && stylelint \"src/**/*.css\""
   },
   "dependencies": {
     "lodash": "^4.17.21",
@@ -47,6 +47,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "knip": "^6.41.0",
+    "stylelint": "^18.0.0",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   }
