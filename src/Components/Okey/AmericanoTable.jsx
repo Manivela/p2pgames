@@ -200,12 +200,16 @@ export function RoundWhat() {
   if (gameState === "start") return null;
   const { rounds } = rules;
   const { melds } = rounds[round - 1];
+  // its length in letters, for a phone to fit it in one line
+  const name = t(rounds[round - 1].name);
   return (
     <span className="what">
       {rounds.length > 1 && (
         <>
           <span className="num">{t(`Round ${round}/${rounds.length}`)}</span>
-          <small className="name">{t(rounds[round - 1].name)}</small>
+          <small className="name" style={{ "--chars": name.length }}>
+            {name}
+          </small>
         </>
       )}
       {/* what opens the round, until everyone has */}

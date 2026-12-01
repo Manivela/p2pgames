@@ -56,8 +56,10 @@ import ReadyCheck from "../ReadyCheck";
 // table) and the buttons along the top (index.css) match.
 // upright, the table's height in tiles: the seats, the row of piles and
 // buttons, the three lines of the rack, and the middle
-const UP_ROWS = 12;
-const UP_STRIP = 68;
+// (14: the melds' share is a few rows too, or a short screen's table
+// has them a strip)
+const UP_ROWS = 14;
+const UP_STRIP = 76;
 const upright = () => matchMedia(UPRIGHT).matches;
 function useTileSize(across, deal) {
   const ref = useRef(null);
@@ -98,10 +100,16 @@ function useTileSize(across, deal) {
       // whole pixels, and never one more than now: measured at the size it
       // sets, a crowded top can call for a pixel more and then one less,
       // and the table would settle either way; more room grows it by two
+      // upright, the room a free seat's buttons take under the seats (rack.css)
+      const extra = parseFloat(getComputedStyle(head).paddingBottom) - t * 0.24;
+      // (not a number before the first size is set)
+      const hanging = extra > 0 ? extra : 0;
       const size = Math.floor(
         Math.min(
           width,
-          up ? (fit.clientHeight - UP_STRIP) / UP_ROWS : fit.clientHeight / 7.7,
+          up
+            ? (fit.clientHeight - UP_STRIP - hanging) / UP_ROWS
+            : fit.clientHeight / 7.7,
           70,
         ) * keep.current.share,
       );
@@ -165,8 +173,68 @@ function usePileAside(deal) {
   return [ref, aside];
 }
 
-// The side column stays clear of your rack and discard pile (its count
-// too): on a phone on its side the table is short, and the column's lines
+// Under a free seat its buttons hang out of the row, and the head keeps room
+// for them (rack.css): a pile on the table can rise into that room, beside
+// them, up to its own height; --rise is what the room gives up (the melds
+// under it rise too). The pile keeps to the middle, or slides to the nearest
+// place along the table that none of the buttons is over (a free seat in the
+// middle gives it a side); with none, it stays under them. Decided on where
+// they are across the table, never down it, so it can't change its mind.
+function useHangRise(fit) {
+  useLayoutEffect(() => {
+    const box = fit.current;
+    const head = box.querySelector(".head");
+    const set = () => {
+      head.style.removeProperty("--rise");
+      const draw = box.querySelector(".center > .draw");
+      if (draw) draw.style.translate = "";
+      const buttons = [...head.querySelectorAll(".others .badges button")];
+      if (!draw || !buttons.length || !matchMedia(UPRIGHT).matches) return;
+      const t = parseFloat(
+        document.documentElement.style.getPropertyValue("--t"),
+      );
+      const pile = draw.getBoundingClientRect();
+      const row = head.getBoundingClientRect();
+      // where its left edge may be: in the table, its count's overhang inside
+      const lo = row.left + 12;
+      const hi = row.right - pile.width;
+      const blocked = buttons.map((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.left - 8, r.right + 8];
+      });
+      const clear = (p) =>
+        p >= lo &&
+        p <= hi &&
+        blocked.every(
+          ([from, to]) => p + pile.width <= from + 0.5 || p >= to - 0.5,
+        );
+      const place = [
+        pile.left,
+        lo,
+        hi,
+        ...blocked.flatMap(([from, to]) => [to, from - pile.width]),
+      ]
+        .filter(clear)
+        .sort((a, b) => Math.abs(a - pile.left) - Math.abs(b - pile.left))[0];
+      if (place === undefined) return;
+      // what the room holds over the head's own padding (not a number before
+      // the first size is set)
+      const room = parseFloat(getComputedStyle(head).paddingBottom) - t * 0.24;
+      const rise = Math.min(room, pile.height + t * 0.3);
+      if (!(rise > 0)) return;
+      head.style.setProperty("--rise", `${rise}px`);
+      if (place !== pile.left)
+        draw.style.translate = `${place - pile.left}px 0`;
+    };
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(head);
+    return () => observer.disconnect();
+  });
+}
+
+// The side column stays clear of your rack, its name tab (taller while you
+// watch: Sit and a bot) and discard pile (its count too): on a phone on its side the table is short, and the column's lines
 // (a claim, a message, how the round finished) can outgrow it. It rises
 // into the corner above it where the seats along the top leave that free
 // (fewer seats than the most), its bottom kept where it is so its button
@@ -180,8 +248,9 @@ function useSideFit() {
     const side = ref.current;
     const board = side.closest(".board");
     const fit = () => {
-      if (side.style.zoom || side.style.marginTop) {
+      if (side.style.zoom || side.style.marginTop || side.style.marginBottom) {
         side.style.zoom = side.style.marginTop = side.style.alignSelf = "";
+        side.style.marginBottom = "";
       }
       const t = parseFloat(
         document.documentElement.style.getPropertyValue("--t"),
@@ -191,10 +260,11 @@ function useSideFit() {
       const held = [...side.children]
         .map((e) => e.getBoundingClientRect())
         .filter((b) => b.width);
+      if (!held.length) return;
       const left = Math.min(...held.map((b) => b.left));
       const right = Math.max(...held.map((b) => b.right));
       const under = board.querySelectorAll(
-        ".foot > .rack, .foot > .rack ~ .discardPile, .foot > .rack ~ .discardPile .count",
+        ".foot > .playerName, .foot > .rack, .foot > .rack ~ .discardPile, .foot > .rack ~ .discardPile .count",
       );
       const floor =
         Math.min(
@@ -205,6 +275,17 @@ function useSideFit() {
         ) -
         t * 0.1;
       const r = side.getBoundingClientRect();
+      // upright it is the table's last row, its foot pulled down over the
+      // free space above your tab (a negative margin: the melds keep only
+      // what its lines need past that); not once the round is over: your tab
+      // is gone then, and the hands rise from the rack to where the column
+      // ends (Rack.jsx's Hands)
+      if (matchMedia(UPRIGHT).matches) {
+        const over = board.querySelector(".rack > .hands");
+        const pull = Math.min(0, r.bottom - floor);
+        side.style.marginBottom = over ? "" : `${Math.max(-r.height, pull)}px`;
+        return;
+      }
       if (r.bottom <= floor) return;
       // the corner: up to the board's padding, or to what's along the top
       // over the column (a seat, a pile, a badge)
@@ -451,6 +532,7 @@ function Board() {
   const others = rest.reverse();
   // your own rack's rows set the tiles' size (rowOf)
   const fit = useTileSize(rowOf(okeyState, me) + 3.8, okeyState.deal);
+  useHangRise(fit);
   const [table, pileAside] = usePileAside(okeyState.deal);
   const side = useSideFit();
   useMoves();

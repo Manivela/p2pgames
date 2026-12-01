@@ -385,9 +385,11 @@ function Hands({ players }) {
         .findLastIndex(Boolean) + 1
     );
   };
-  const slots = Math.max(
-    ...players.map((p) => used(p, 0) + used(p, rowOf(okeyState, p))),
-  );
+  // each shown hand's length in slots
+  const lengths = players
+    .map((p) => used(p, 0) + used(p, rowOf(okeyState, p)))
+    .filter(Boolean);
+  const slots = Math.max(1, ...lengths);
   // A phone upright lays the hands out by what room they have: from the side
   // column's foot down to the rack's, the tiles as big as fit when a hand
   // runs on in one, two or three lines (--hand-t, --per: tiles to a line)
@@ -408,17 +410,19 @@ function Hands({ players }) {
       const high =
         rack.bottom -
         (side?.getBoundingClientRect().bottom ?? rack.top) -
-        8 -
+        14 -
         t * 0.28 -
         n * t * 0.12 -
         (n - 1) * t * 0.06;
       let best = { size: 0 };
       for (const lines of [1, 2, 3]) {
         const per = Math.ceil(slots / lines);
+        // a short hand runs on in fewer lines than the longest
+        const rows = lengths.map((l) => Math.ceil(l / per));
         const size = Math.min(
           t,
           wide / (per + 0.3),
-          high / (n * (lines * 1.39 + (lines - 1) * 0.08)),
+          high / rows.reduce((sum, r) => sum + r * 1.39 + (r - 1) * 0.08, 0),
         );
         if (size > best.size) best = { size, per };
       }

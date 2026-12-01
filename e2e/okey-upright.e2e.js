@@ -26,12 +26,16 @@ async function sitDown(page) {
     .click();
 }
 
-// every button a finger taps is 44px each way, a free seat's Sit and bot too
+// every button a finger taps is 44px each way, a free seat's Sit and bot too;
+// the five along the top 40, for the round's rule between them
 async function tapsAre44(page) {
   const small = await page.evaluate(() =>
     [...document.querySelectorAll("button, summary, select")]
-      .map((e) => [e.textContent.trim(), e.getBoundingClientRect()])
-      .filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5))
+      .map((e) => [e.textContent.trim(), e.getBoundingClientRect(), e])
+      .filter(([, r, e]) => {
+        const least = e.closest(".top-row") ? 39.5 : 43.5;
+        return r.width && (r.width < least || r.height < least);
+      })
       .map(([name, r]) => `${name}: ${r.width}×${r.height}`),
   );
   expect(small).toEqual([]);
@@ -148,4 +152,53 @@ test("upright: melds of every length show whole, the widest run too", async ({
       ),
     )
     .toBe(true);
+});
+
+test("upright: a crowded table finished in six steps, the short hands in fewer lines", async ({
+  page,
+}, info) => {
+  upright(info);
+  await sitDown(page);
+  await table(page, "start", 4);
+  // the crowded table settles at its tile size before the round ends
+  await page.evaluate(() => window.okey.worst("waiting"));
+  await page.waitForTimeout(1500);
+  await page.evaluate(async () => {
+    const g = await import("/src/Components/Okey/okey.js");
+    const s = window.okey.get();
+    const id = s.currentPlayer;
+    const last = s.players.find((p) => p.id === id).hand.findLast(Boolean);
+    const players = s.players.map((p) =>
+      p.id === id
+        ? { ...p, hand: p.hand.map((t) => (t?.id === last.id ? t : null)) }
+        : p,
+    );
+    const done = g.finishGame({ ...s, players }, id, last, Infinity);
+    // six steps in the last turn, as a long one goes
+    const tiles = done.melds.flatMap((m) => m.tiles.map((t) => t.id));
+    const moves = ["drew", "opened", "laid", "added", "swapped", "finished"];
+    window.okey.set({
+      ...done,
+      turnMoves: moves.map((move, i) => ({
+        move,
+        by: id,
+        tiles: [tiles[i * 5]],
+      })),
+    });
+  });
+  await expect(page.locator(".rack .hands [data-hand]")).toHaveCount(3);
+  // tiles nearly as big as the table's, not shrunk for a line a short hand
+  // never fills
+  const hand = await page.evaluate(() =>
+    parseFloat(
+      document.querySelector(".hands").style.getPropertyValue("--hand-t"),
+    ),
+  );
+  const tile = await page.evaluate(() =>
+    parseFloat(document.documentElement.style.getPropertyValue("--t")),
+  );
+  expect(hand).toBeGreaterThanOrEqual(Math.floor(tile * 0.9));
+  expect(hand).toBeLessThanOrEqual(tile);
+  expect(await table(page, "check")).toEqual(FITS);
+  await expect(page).toHaveScreenshot("finished.png");
 });

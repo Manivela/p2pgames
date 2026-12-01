@@ -122,16 +122,23 @@ export function longLastTurn() {
   });
 }
 
-// how far the side column stays above your rack and discard pile, the
-// pile's count included (negative: into them), in px
+// how far the side column stays above your rack and discard pile (its
+// count included) and, where it is over it, your name tab (negative: into
+// them), in px
 export function sideClear() {
-  const under = document.querySelectorAll(
-    ".foot > .rack, .foot > .rack ~ .discardPile, .foot > .rack ~ .discardPile .count",
-  );
+  const side = document.querySelector(".side").getBoundingClientRect();
+  const tops = (selector, over) =>
+    [...document.querySelectorAll(selector)]
+      .map((e) => e.getBoundingClientRect())
+      .filter((b) => !over || (b.right > side.left && b.left < side.right))
+      .map((b) => b.top);
   const floor = Math.min(
-    ...[...under].map((e) => e.getBoundingClientRect().top),
+    ...tops(
+      ".foot > .rack, .foot > .rack ~ .discardPile, .foot > .rack ~ .discardPile .count",
+    ),
+    ...tops(".foot > .playerName", true),
   );
-  return floor - document.querySelector(".side").getBoundingClientRect().bottom;
+  return floor - side.bottom;
 }
 
 // classic: everyone plays until the pile runs out, then it's seat 1's turn

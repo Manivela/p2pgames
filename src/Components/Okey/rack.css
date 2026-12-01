@@ -1144,13 +1144,22 @@ html:has(.fit) {
   }
 }
 
-/* the shortest tables: the melds come down close to the rack, so Take and
-   Call! stand right of the pile, side by side on the rack's top edge, and
-   the melds start to their right */
-@media (max-height: 340px) {
+/* the shortest tables wide enough for it (a phone on its side, 800 wide or
+   more): the draw pile aside over Take and Call! would meet them above the
+   discard pile, so they stand right of it, side by side on the rack's top
+   edge, and the melds start to their right; with the round over, there is
+   no Take or Call! and the melds have that room too. A narrower one (667)
+   has them above the pile, clear of it. */
+@media (max-height: 340px) and (min-width: 700px) {
   .middle {
     grid-template-columns:
       calc(var(--t) * 3 + 100px) minmax(0, 1fr)
+      minmax(calc(var(--t) * 3), auto);
+  }
+
+  .board:has(.rack > .hands) .middle {
+    grid-template-columns:
+      calc(var(--t) * 3) minmax(0, 1fr)
       minmax(calc(var(--t) * 3), auto);
   }
 
@@ -1435,6 +1444,36 @@ html:has(.fit) {
     row-gap: calc(var(--t) * 0.3);
   }
 
+  /* three seats or fewer share the row whatever their names: the seats
+     give way (names cut shorter) before one drops to a second line */
+  .others:not(:has(> :nth-child(6))) {
+    flex-wrap: nowrap;
+  }
+
+  .others {
+    min-width: 0;
+  }
+
+  .others > .seat {
+    min-width: 0;
+  }
+
+  /* the pill as wide as the name shows (at most 7em), and the name cut
+     shorter inside it as the seat gives way */
+  .seat .playerName {
+    display: flex;
+    max-width: 100%;
+  }
+
+  .seat .playerName .name {
+    min-width: 0;
+  }
+
+  /* the seats a little under the buttons along the top (UP_STRIP counts it) */
+  .head > .others {
+    margin-top: 8px;
+  }
+
   /* between the melds just above it and the rack below: out to the screen's
      edge and in towards the middle */
   .foot > .rack ~ .discardPile > .slot::before {
@@ -1517,10 +1556,25 @@ html:has(.fit) {
     margin: 0;
   }
 
+  /* the width of a free seat (below), a label (away) on a line of its own at
+     its natural height, the buttons in a row under it */
   .seat .badges:has(button) {
-    display: flex;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: auto;
+    justify-content: center;
+    justify-items: center;
+    gap: 4px 8px;
+    width: 104px;
     padding-top: 8px;
+  }
+
+  .seat .badges:has(button + button) {
+    grid-template-columns: auto auto;
+  }
+
+  .seat .badges:has(button) .badge {
+    grid-column: 1 / -1;
+    margin: 0;
   }
 
   /* a free seat as wide as its pair, so they don't run into each other */
@@ -1538,7 +1592,14 @@ html:has(.fit) {
 
   /* room for them under the seats (the badges hang out of the row) */
   .head:has(.badges button) {
-    padding-bottom: calc(var(--t) * 0.24 + 8px + 44px);
+    padding-bottom: calc(var(--t) * 0.24 + 8px + 44px - var(--rise, 0px));
+  }
+
+  /* and the label's line */
+  .head:has(.badges .badge):has(.badges button) {
+    padding-bottom: calc(
+      var(--t) * 0.24 + 8px + 44px + 14px - var(--rise, 0px)
+    );
   }
 
   /* the round's hands rise from the rack over the table at every count
@@ -1651,20 +1712,45 @@ html:has(.fit) {
     display: none;
   }
 
-  /* the lobby's settings and Start, and the round's end (its next step and
-     how it finished), stay in the flow, under the invite and the melds */
-  .middle:has(> .side :is(.pick, button, .moves)) {
+  /* what comes and goes (a claim, a message, your takes; the lobby's
+     settings and Start; the round's end, its next step and how it finished)
+     is in the flow under the melds, which end above it, never under it. Its
+     foot is pulled down over the free space above your tab (useSideFit sets
+     its margin), on the row of the piles, so the melds keep only what the
+     lines need past that, and more lines grow it up. Clear of Take and
+     Call! on its left and the right pile. */
+  .middle {
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
-  .middle > .side:has(:is(.pick, button, .moves)) {
+  .middle > .side {
     position: static;
     grid-row: 2;
+    padding-inline: calc(var(--t) * 3.2 + 12px) calc(var(--t) * 1.9 + 6px);
   }
 
-  /* the melds nearly as big as the rack's tiles */
+  /* how the round finished in a row, a number and a tile each (their
+     words would be 8px, and a list of six takes the melds' room): the
+     numbers are on the table's tiles too */
+  .moves {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(var(--t) * 0.15);
+  }
+
+  .moves .said {
+    display: none;
+  }
+
+  /* the melds as big as the rack's tiles (shrunk till they all show), the
+     space left under them, not above the draw pile */
   .board {
-    --mz: 0.92;
+    --mz: 1;
+  }
+
+  .center:has(> .draw + .melds)::before {
+    display: none;
   }
 
   /* the round between the buttons along the top (TopRow): its number and
@@ -1694,20 +1780,40 @@ html:has(.fit) {
     flex: 0 0 100%;
   }
 
+  /* in one line, the letters as big as the strip's width lets them be (a
+     letter about 0.58 of its size wide), at most 11px */
   .top-row .what .name {
-    font-size: 11px;
+    font-size: min(11px, calc(100cqw / (var(--chars) * 0.58)));
+    white-space: nowrap;
   }
 
-  /* a group each, wrapping, the tiles smaller where there are two or more */
+  /* the tiles as big as lets them all stand in one row in the room the
+     strip has (its width: --tiles of them and the gaps between --groups),
+     at most 13px, a single group 16px */
+  .top-row .top-middle {
+    container-type: inline-size;
+  }
+
   .top-row .what .example {
-    --t: 13px;
+    --fit-t: calc((100cqw - (var(--groups) - 1) * 3px) / var(--tiles) - 1px);
+    --t: min(13px, var(--fit-t));
     flex: 0 0 100%;
+    flex-wrap: nowrap;
     gap: 2px 3px;
     margin: 2px 0 0;
   }
 
   .top-row .what .example:has(> :only-child) {
-    --t: 16px;
+    --t: min(16px, var(--fit-t));
+  }
+
+  /* the strip's own sides have no buttons to keep apart: a little of their
+     gap to the example */
+  .head > .top-row {
+    column-gap: 4px;
+    /* the buttons a little under the 44px the others keep, for the strip's
+       room: five of them, four px each */
+    --btn: 40px;
   }
 
   /* the score sheet narrow enough for a phone: each column's head its
