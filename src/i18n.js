@@ -77,7 +77,7 @@ const TR = [
   [/^(\d+) h (\d+) min$/, "$1 sa $2 dk"],
   [/^(\d+) min$/, "$1 dk"],
   // the titles won at a game of Okey (Stats/history.js)
-  [/^The Scavenger$/, "Yandan Ustası"],
+  [/^The Scavenger$/, "Taş Akbabası"],
   [/^The Feeder$/, "Hayırsever"],
   [/^The Snatcher$/, "Kapkaççı"],
   [/^Hawk-eye$/, "Şahin Göz"],
